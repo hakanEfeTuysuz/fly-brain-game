@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>Sinek Beyni Oyunu</title>
+<meta name="description" content="Gerçek meyve sineği connectome'u (FlyEM hemibrain) ile çalışan bir beyin modeli 3D bahçede meyve topluyor, zehirli meyveden kaçınmayı öğreniyor ve terliklerden kaçıyor.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🪰</text></svg>">
+<style>
+  :root {
+    --panel: rgba(13, 17, 23, 0.82);
+    --line: rgba(255, 255, 255, 0.12);
+    --text: #e6edf3;
+    --muted: #9aa4af;
+    --accent: #58a6ff;
+    --good: #3ddc6e;
+    --bad: #ff4d6d;
+    --warn: #ffc83d;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #9fd3f5;
+    font-family: Inter, "Segoe UI", system-ui, -apple-system, Helvetica, Arial, sans-serif;
+    color: var(--text); -webkit-tap-highlight-color: transparent; }
+  #scene { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+  .panel { position: fixed; background: var(--panel); border: 1px solid var(--line);
+    border-radius: 12px; backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+
+  /* Sol üst: skor */
+  #hud { top: 12px; left: 12px; padding: 10px 14px; min-width: 210px; }
+  #hud h1 { font-size: 15px; margin: 0 0 6px; letter-spacing: .2px; }
+  #hud h1 span { color: var(--muted); font-weight: 400; font-size: 12px; }
+  .stats { display: grid; grid-template-columns: auto auto; gap: 2px 14px; font-size: 13px; }
+  .stats b { font-variant-numeric: tabular-nums; }
+  .energy { height: 8px; border-radius: 4px; background: rgba(255,255,255,.1); margin-top: 8px; overflow: hidden; }
+  .energy div { height: 100%; background: linear-gradient(90deg, #ff4d6d, #ffc83d, #3ddc6e);
+    background-size: 210px 100%; transition: width .3s; }
+
+  /* Sağ: beyin paneli */
+  #brain { top: 12px; right: 12px; width: 300px; max-height: calc(100% - 100px); overflow-y: auto;
+    padding: 10px 12px 12px; font-size: 12px; }
+  #brain h2 { font-size: 13px; margin: 0 0 2px; display: flex; justify-content: space-between; align-items: center; }
+  #brain h3 { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: .6px; margin: 12px 0 6px; }
+  #brain3d { width: 100%; height: 170px; display: block; border-radius: 8px;
+    background: radial-gradient(ellipse at center, #141a24 0%, #070a10 100%); }
+  .row { display: grid; grid-template-columns: 10px 1fr 86px; align-items: center; gap: 6px; margin: 4px 0; }
+  .dot { width: 9px; height: 9px; border-radius: 50%; }
+  .bar { height: 7px; border-radius: 4px; background: rgba(255,255,255,.08); position: relative; overflow: hidden; }
+  .bar i { position: absolute; top: 0; bottom: 0; left: 0; border-radius: 4px; transition: width .12s; }
+  .sbar { height: 9px; border-radius: 4px; background: rgba(255,255,255,.08); position: relative; }
+  .sbar::after { content: ""; position: absolute; left: 50%; top: -2px; bottom: -2px; width: 1px; background: rgba(255,255,255,.35); }
+  .sbar i { position: absolute; top: 0; bottom: 0; border-radius: 3px; transition: all .25s; }
+  .pref { display: grid; grid-template-columns: 22px 1fr 40px; align-items: center; gap: 6px; margin: 5px 0; }
+  .pref span:last-child { text-align: right; font-variant-numeric: tabular-nums; color: var(--muted); }
+  .legend { color: var(--muted); font-size: 11px; display: flex; gap: 10px; margin-top: 2px; }
+  .legend i { display: inline-block; width: 8px; height: 8px; border-radius: 2px; margin-right: 4px; vertical-align: -1px; }
+  #log { list-style: none; padding: 0; margin: 0; font-size: 12px; }
+  #log li { padding: 4px 0; border-top: 1px solid var(--line); color: #cfd6dd; animation: fade .4s; }
+  #log li:first-child { border-top: none; }
+  @keyframes fade { from { opacity: 0; transform: translateY(-4px); } }
+  .gf-flash { animation: gf .6s; }
+  @keyframes gf { 0% { box-shadow: 0 0 0 0 rgba(255,200,61,.9); } 100% { box-shadow: 0 0 0 18px rgba(255,200,61,0); } }
+
+  /* Alt araç çubuğu */
+  #toolbar { left: 50%; bottom: 12px; transform: translateX(-50%); padding: 8px; display: flex;
+    gap: 6px; flex-wrap: wrap; justify-content: center; max-width: calc(100% - 24px); }
+  button { font: inherit; color: var(--text); background: rgba(255,255,255,.06); border: 1px solid var(--line);
+    border-radius: 9px; padding: 7px 10px; cursor: pointer; font-size: 13px; white-space: nowrap; }
+  button:hover { background: rgba(255,255,255,.12); }
+  button.on { background: rgba(88,166,255,.25); border-color: var(--accent); }
+  button.danger.on { background: rgba(255,77,109,.25); border-color: var(--bad); }
+  .sep { width: 1px; background: var(--line); margin: 2px 2px; }
+  #lesions { display: none; position: fixed; bottom: 70px; left: 50%; transform: translateX(-50%);
+    padding: 10px 12px; font-size: 13px; width: min(380px, calc(100% - 24px)); }
+  #lesions.open { display: block; }
+  #lesions label { display: flex; gap: 8px; align-items: flex-start; padding: 5px 0; cursor: pointer; }
+  #lesions small { color: var(--muted); display: block; }
+
+  /* Sahne üstü yazılar */
+  .float { position: fixed; pointer-events: none; font-weight: 700; font-size: 14px; color: #fff;
+    text-shadow: 0 1px 3px rgba(0,0,0,.8); transform: translate(-50%, -100%); animation: rise 1.3s forwards; }
+  @keyframes rise { to { transform: translate(-50%, -260%); opacity: 0; } }
+
+  /* Giriş / yükleme */
+  #intro { position: fixed; inset: 0; display: grid; place-items: center; background: rgba(5,7,13,.72); z-index: 10; padding: 16px; }
+  #intro .card { max-width: 560px; padding: 22px 24px; line-height: 1.5; font-size: 14px; }
+  #intro h1 { margin: 0 0 6px; font-size: 22px; }
+  #intro p { margin: 8px 0; color: #cfd6dd; }
+  #intro ul { margin: 8px 0 14px; padding-left: 20px; color: #cfd6dd; }
+  #intro .go { background: var(--accent); border-color: var(--accent); color: #04101f; font-weight: 700; padding: 10px 18px; font-size: 15px; }
+  #intro .meta { font-size: 12px; color: var(--muted); }
+  a { color: var(--accent); }
+  #brain-toggle { display: none; }
+
+  @media (max-width: 760px) {
+    #hud { padding: 8px 10px; min-width: 0; }
+    #hud h1 span { display: none; }
+    .stats { font-size: 12px; }
+    #brain { top: auto; bottom: 150px; right: 8px; left: 8px; width: auto; max-height: 42%; display: none; }
+    #brain.open { display: block; }
+    #brain-toggle { display: inline-block; }
+    #toolbar { bottom: 8px; padding: 6px; gap: 4px; }
+    button { padding: 7px 8px; font-size: 12px; }
+    #lesions { bottom: 150px; }
+  }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<canvas id="scene"></canvas>
+
+<div id="hud" class="panel">
+  <h1>🪰 Sinek Beyni <span>· gerçek connectome</span></h1>
+  <div class="stats">
+    <span>🍌🍎🍓 yenen meyve</span><b id="s-good">0</b>
+    <span>🫐 zehirli lokma</span><b id="s-poison">0</b>
+    <span>⚡ kaçış (Giant Fiber)</span><b id="s-escapes">0</b>
+    <span>🥿 terlik isabeti</span><b id="s-hits">0</b>
+  </div>
+  <div class="energy" title="Enerji"><div id="energy" style="width:100%"></div></div>
+</div>
+
+<aside id="brain" class="panel">
+  <h2>🧠 Beyin <span class="legend">hemibrain · sağ yarıküre</span></h2>
+  <canvas id="brain3d"></canvas>
+  <h3>Devre aktivitesi</h3>
+  <div id="activity"></div>
+  <h3>Kokulara karşı tercih</h3>
+  <div id="prefs"></div>
+  <div class="legend"><span><i style="background:#ff8a3d"></i>doğuştan (LH)</span><span><i style="background:#ffc83d"></i>öğrenilmiş (MB)</span></div>
+  <h3>Olaylar</h3>
+  <ul id="log"></ul>
+</aside>
+
+<div id="lesions" class="panel">
+  <b>🔬 Lezyon deneyleri</b> <small>Bir devreyi kapatıp sineğin davranışının nasıl değiştiğini gözle.</small>
+  <label><input type="checkbox" data-lesion="gf"><span>Giant Fiber'ı kes<small>Sıçrayarak kaçış kaybolur; terlik isabetleri artar.</small></span></label>
+  <label><input type="checkbox" data-lesion="lh"><span>Lateral Horn'u sustur<small>Doğuştan koku tercihleri kaybolur; çürük meyveden kaçmaz.</small></span></label>
+  <label><input type="checkbox" data-lesion="mb"><span>Mushroom Body öğrenmesini kapat<small>Dopamin etkisizleşir; zehirli meyveyi yemeye devam eder.</small></span></label>
+  <label><input type="checkbox" data-lesion="lc"><span>LC4 / LPLC2 görmesini kapat<small>Yaklaşan nesneleri hiç fark etmez.</small></span></label>
+</div>
+
+<div id="toolbar" class="panel">
+  <button data-fruit="muz" class="on" title="Muz koy (zemine tıkla)">🍌</button>
+  <button data-fruit="elma" title="Elma koy">🍎</button>
+  <button data-fruit="cilek" title="Çilek koy">🍓</button>
+  <button data-fruit="mersin" title="Zehirli mersin koy">🫐</button>
+  <button data-fruit="curuk" title="Çürük meyve koy">🤢</button>
+  <span class="sep"></span>
+  <button id="throw" title="Terlik at (Boşluk)">🥿 Terlik at</button>
+  <button id="auto" class="on" title="Meyve ve terlikler kendiliğinden gelsin">🔁 Otomatik</button>
+  <button id="lesion-btn" class="danger">🔬 Lezyon</button>
+  <button id="cam" title="Kamera modu">🎥 Takip</button>
+  <button id="brain-toggle">🧠</button>
+  <button id="reset" title="Yeniden başla">↺</button>
+</div>
+
+<div id="intro">
+  <div class="card panel">
+    <h1>🪰 Sinek Beyni Oyunu</h1>
+    <p>Bu sineği <b>sen yönetmiyorsun</b>. Onu, gerçek bir meyve sineği beyninin bağlantı haritasından
+    (<a href="https://www.janelia.org/project-team/flyem/hemibrain" target="_blank" rel="noopener">FlyEM hemibrain</a>)
+    kurulmuş bir beyin modeli yönetiyor: <span id="n-neurons">3.500</span>'ü aşkın nöron ve <span id="n-edges">64 bin</span> gerçek nöron-nöron bağlantısı.</p>
+    <ul>
+      <li><b>Zemine tıkla:</b> seçili meyveyi koy. Sinek kokuyu iki anteniyle alıp yönelir.</li>
+      <li><b>🫐 Zehirli mersin</b> güzel kokar ama zehirlidir: sinek bir iki lokmadan sonra ondan kaçınmayı <b>öğrenir</b>.</li>
+      <li><b>🤢 Çürük meyve</b>nin kokusu (geosmin) doğuştan iticidir.</li>
+      <li><b>🥿 Terlik at</b> (Boşluk tuşu): yaklaşan terliği gören LC4/LPLC2 nöronları <b>Giant Fiber</b>'ı ateşler, sinek sıçrar.</li>
+      <li><b>🔬 Lezyon:</b> devreleri tek tek kapatıp ne değiştiğini gör.</li>
+    </ul>
+    <button class="go" id="start" disabled>Yükleniyor…</button>
+    <p class="meta">Beyin modeli bir basitleştirmedir: bağlantılar gerçek, nöron dinamikleri ve kokuların glomerül profilleri varsayımdır.
+      <a href="https://github.com/hakanEfeTuysuz/fly-brain-game" target="_blank" rel="noopener">Kaynak kod ve ayrıntılar</a> ·
+      <a href="https://hakanefetuysuz.github.io/fly-connectome-viz/" target="_blank" rel="noopener">3D beyin atlası</a></p>
+  </div>
+</div>
+
+<script type="module" src="js/game.js"></script>
+</body>
+</html>
