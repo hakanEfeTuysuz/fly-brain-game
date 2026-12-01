@@ -2,8 +2,8 @@
 // Beyin modeli (brain.js) ve dünya (world.js) grafikten bağımsızdır; burada yalnızca çizilir.
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { FlyBrain } from './brain.js';
-import { World, FRUITS } from './world.js';
+import { FlyBrain, ENVIRONMENTS } from './brain.js';
+import { World, FRUITS, MAPS } from './world.js';
 
 const STEP = 1 / 30;            // beyin/dünya adımı (s)
 const $ = (id) => document.getElementById(id);
@@ -26,7 +26,10 @@ $('n-edges').textContent = `${Math.round(nEdges / 1000)} bin`;
 
 let brain = new FlyBrain(brainData);
 const BRAIN_DEFAULTS = { ...brain.p };
-let world = new World(brain, { seed: (Math.random() * 1e9) | 0 });
+let currentMap = new URLSearchParams(location.search).get('harita') in MAPS
+  ? new URLSearchParams(location.search).get('harita') : 'gunduz';
+let world = new World(brain, { seed: (Math.random() * 1e9) | 0, map: currentMap });
+Object.assign(brain.p, ENVIRONMENTS[currentMap]);
 
 // ----------------------------------------------------------------------------
 // Sahne
@@ -43,6 +46,20 @@ const scene = new THREE.Scene();
 scene.background = new THREE.Color('#9fd3f5');
 scene.fog = new THREE.Fog('#9fd3f5', 35, 80);
 
+// Yuvarlak, yumuşak kenarlı parçacık dokusu (koku bulutları, ateş böcekleri, ısı parıltısı)
+const dotTexture = (() => {
+  const cv = document.createElement('canvas');
+  cv.width = cv.height = 64;
+  const g = cv.getContext('2d');
+  const grd = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+  grd.addColorStop(0, 'rgba(255,255,255,1)');
+  grd.addColorStop(0.45, 'rgba(255,255,255,0.8)');
+  grd.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = grd;
+  g.fillRect(0, 0, 64, 64);
+  return new THREE.CanvasTexture(cv);
+})();
+
 const camera = new THREE.PerspectiveCamera(55, 1, 0.1, 200);
 camera.position.set(-7, 5, 7);
 const controls = new OrbitControls(camera, canvas);
@@ -51,7 +68,8 @@ controls.maxPolarAngle = Math.PI * 0.47;
 controls.minDistance = 2.5;
 controls.maxDistance = 45;
 
-scene.add(new THREE.HemisphereLight('#dff1ff', '#4f7a3a', 1.1));
+const hemi = new THREE.HemisphereLight('#dff1ff', '#4f7a3a', 1.1);
+scene.add(hemi);
 const sun = new THREE.DirectionalLight('#fff3dc', 2.2);
 sun.position.set(12, 22, 8);
 sun.castShadow = true;
@@ -60,6 +78,7 @@ Object.assign(sun.shadow.camera, { left: -28, right: 28, top: 28, bottom: -28, n
 scene.add(sun);
 
 // Zemin: hafif dalgalı renkli çimen
+let groundMat;
 {
   const R = world.p.arena + 22;
   const geo = new THREE.CircleGeometry(R, 96, 0, Math.PI * 2);
@@ -77,6 +96,7 @@ scene.add(sun);
   const ground = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1 }));
   ground.receiveShadow = true;
   ground.name = 'ground';
+  groundMat = ground.material;
   scene.add(ground);
 
   // Piknik örtüsü
@@ -115,6 +135,123 @@ scene.add(sun);
   }
   bush.castShadow = true;
   scene.add(bush);
+}
+
+// ----------------------------------------------------------------------------
+// Harita görselleri: gece (ay, yıldızlar, ateş böcekleri), sıcak (kızgın taşlar)
+// ----------------------------------------------------------------------------
+const nightGroup = new THREE.Group();
+{
+  const n = 700;
+  const pos = new Float32Array(n * 3);
+  for (let i = 0; i < n; i++) {
+    const a = Math.random() * Math.PI * 2, e = 0.08 + Math.random() * 1.4;
+    pos.set([95 * Math.cos(e) * Math.cos(a), 95 * Math.sin(e), 95 * Math.cos(e) * Math.sin(a)], i * 3);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  nightGroup.add(new THREE.Points(g, new THREE.PointsMaterial({ color: '#ffffff', size: 1.6, sizeAttenuation: false, fog: false })));
+  const moon = new THREE.Mesh(new THREE.SphereGeometry(4, 24, 16), new THREE.MeshBasicMaterial({ color: '#f6f1d5', fog: false }));
+  moon.position.set(-45, 40, -55);
+  nightGroup.add(moon);
+}
+const fireflies = (() => {
+  const n = 60;
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 3), 3));
+  const pts = new THREE.Points(g, new THREE.PointsMaterial({ map: dotTexture, color: '#d8ff6a', size: 0.32, transparent: true,
+    opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false }));
+  pts.userData.seeds = Array.from({ length: n }, () => [Math.random() * 40 - 20, Math.random() * 40 - 20, 0.4 + Math.random() * 2.5, Math.random() * 6.28]);
+  return pts;
+})();
+nightGroup.add(fireflies);
+const lantern = new THREE.PointLight('#bcd0ff', 0, 14, 1.5);   // gece sineğin görünmesi için hafif ay ışığı
+scene.add(lantern);
+
+const glowTexture = (() => {
+  const cv = document.createElement('canvas');
+  cv.width = cv.height = 128;
+  const g = cv.getContext('2d');
+  const grd = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+  grd.addColorStop(0, 'rgba(255,120,40,0.85)');
+  grd.addColorStop(0.5, 'rgba(255,90,30,0.35)');
+  grd.addColorStop(1, 'rgba(255,80,20,0)');
+  g.fillStyle = grd;
+  g.fillRect(0, 0, 128, 128);
+  const t = new THREE.CanvasTexture(cv);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+})();
+const hotGroup = new THREE.Group();
+scene.add(hotGroup);
+const rockMat = new THREE.MeshStandardMaterial({ color: '#6b5446', emissive: '#ff5a1f', emissiveIntensity: 0.35,
+  roughness: 0.9, flatShading: true });
+
+function buildHotStones() {
+  hotGroup.clear();
+  for (const spot of world.hotSpots) {
+    const p = toV3(spot.x, spot.y);
+    const glow = new THREE.Mesh(new THREE.CircleGeometry(spot.r * 1.35, 40),
+      new THREE.MeshBasicMaterial({ map: glowTexture, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
+    glow.rotation.x = -Math.PI / 2;
+    glow.position.set(p.x, 0.03, p.z);
+    hotGroup.add(glow);
+    for (let i = 0; i < 5; i++) {
+      const rock = new THREE.Mesh(new THREE.DodecahedronGeometry(0.35 + Math.random() * 0.4, 0), rockMat);
+      const a = Math.random() * 6.28, r = Math.random() * spot.r * 0.45;
+      rock.position.set(p.x + r * Math.cos(a), 0.12, p.z + r * Math.sin(a));
+      rock.scale.y = 0.45;
+      rock.rotation.y = Math.random() * 6;
+      rock.castShadow = rock.receiveShadow = true;
+      hotGroup.add(rock);
+    }
+    const n = 36;
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 3), 3));
+    const shimmer = new THREE.Points(g, new THREE.PointsMaterial({ map: dotTexture, color: '#ffd0a0', size: 0.24, transparent: true,
+      opacity: 0.45, depthWrite: false, blending: THREE.AdditiveBlending }));
+    shimmer.position.copy(p);
+    shimmer.userData = { r: spot.r, seeds: Array.from({ length: n }, () => [Math.random(), Math.random() * 6.28, Math.random()]) };
+    hotGroup.add(shimmer);
+  }
+}
+
+const MAP_LOOK = {
+  gunduz: { bg: '#9fd3f5', fog: [35, 80], hemi: ['#dff1ff', '#4f7a3a', 1.1], sun: ['#fff3dc', 2.2, [12, 22, 8]],
+            ground: '#ffffff', exposure: 1.0, night: false },
+  gece:   { bg: '#0a1028', fog: [18, 60], hemi: ['#4a5d9a', '#0d1a10', 0.35], sun: ['#9fb4ff', 0.7, [-15, 25, -10]],
+            ground: '#8494b8', exposure: 0.95, night: true },
+  sicak:  { bg: '#f3dcae', fog: [28, 75], hemi: ['#fff1d0', '#a08b4a', 1.25], sun: ['#fff0c8', 3.3, [4, 30, 3]],
+            ground: '#f0dc9a', exposure: 1.05, night: false },
+};
+const MAP_DESC = {
+  gunduz: 'Görme ve koku tam. Klasik bahçe.',
+  gece: 'Az ışık: LC4/LPLC2 sinyali zayıf (%60), gürültülü ve yavaş → Giant Fiber terliği geç fark eder. Koku aynı kalır; sinek yönünü kokuyla bulur ve gündüz hayvanı olduğu için yavaşlar.',
+  sicak: 'Kızgın taşlar VP2 sıcak nöronlarını uyarır → Lateral Horn: uzak dur. Meyveler ~40 sn\'de çürür (koku geosmine döner). Sıcakta metabolizma hızlanır, enerji çabuk biter.',
+};
+
+function applyMapVisuals(name) {
+  const L = MAP_LOOK[name];
+  scene.background.set(L.bg);
+  document.body.style.background = L.bg;
+  scene.fog.color.set(L.bg);
+  [scene.fog.near, scene.fog.far] = L.fog;
+  hemi.color.set(L.hemi[0]);
+  hemi.groundColor.set(L.hemi[1]);
+  hemi.intensity = L.hemi[2];
+  sun.color.set(L.sun[0]);
+  sun.intensity = L.sun[1];
+  sun.position.set(...L.sun[2]);
+  groundMat.color.set(L.ground);
+  renderer.toneMappingExposure = L.exposure;
+  lantern.intensity = L.night ? 6 : 0;
+  if (L.night) scene.add(nightGroup); else scene.remove(nightGroup);
+  for (const m of fruitMeshes.values()) {
+    m.plume.material.blending = L.night ? THREE.AdditiveBlending : THREE.NormalBlending;
+  }
+  buildHotStones();
+  $('map-badge').textContent = `${MAPS[name].emoji} ${MAPS[name].label}`;
+  $('map-badge').title = MAP_DESC[name];
 }
 
 // ----------------------------------------------------------------------------
@@ -185,7 +322,7 @@ function makePlume(type) {
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(n * 3), 3));
   const pts = new THREE.Points(geo, new THREE.PointsMaterial({
-    color: ODOR_COLORS[type], size: 0.22, transparent: true, opacity: 0.45, depthWrite: false,
+    map: dotTexture, color: ODOR_COLORS[type], size: 0.3, transparent: true, opacity: 0.45, depthWrite: false,
   }));
   pts.userData.seeds = Array.from({ length: n }, () => [Math.random(), Math.random() * 6.28, Math.random()]);
   return pts;
@@ -268,9 +405,10 @@ const obstacleMeshes = new Map();
 let showPlumes = true;
 
 function syncMeshes() {
-  const alive = new Set(world.fruits.map((f) => f.id));
+  const byId = new Map(world.fruits.map((f) => [f.id, f]));
   for (const [id, m] of fruitMeshes) {
-    if (!alive.has(id)) { scene.remove(m.mesh, m.plume); fruitMeshes.delete(id); }
+    // yenen meyveyi kaldır; çürüyen meyvenin modelini ve koku bulutunu değiştir
+    if (!byId.has(id) || byId.get(id).type !== m.type) { scene.remove(m.mesh, m.plume); fruitMeshes.delete(id); }
   }
   for (const f of world.fruits) {
     if (fruitMeshes.has(f.id)) continue;
@@ -281,7 +419,8 @@ function syncMeshes() {
     const plume = makePlume(f.type);
     plume.position.copy(mesh.position);
     scene.add(mesh, plume);
-    fruitMeshes.set(f.id, { mesh, plume, born: performance.now() });
+    if (currentMap === 'gece') plume.material.blending = THREE.AdditiveBlending;
+    fruitMeshes.set(f.id, { mesh, plume, type: f.type, born: performance.now() });
   }
   const live = new Set(world.obstacles.map((o) => o.id));
   for (const [id, m] of obstacleMeshes) {
@@ -369,7 +508,7 @@ const brainView = (() => {
 // Aktivite çubukları
 const ACT_ROWS = [
   ['AL', 'Antennal Lobe · koku'], ['LH', 'Lateral Horn'], ['MB', 'Kenyon hücreleri'],
-  ['LO', 'LC4 / LPLC2 · görme'], ['GF', 'Giant Fiber'],
+  ['LO', 'LC4 / LPLC2 · görme'], ['GF', 'Giant Fiber'], ['TH', 'VP2 · sıcaklık'],
 ];
 $('activity').innerHTML = ACT_ROWS.map(([k, label]) => `
   <div class="row" title="${label}"><span class="dot" style="background:${(REGION_STYLE[k] || { color: '#ff4d6d' }).color}"></span>
@@ -381,7 +520,7 @@ $('prefs').innerHTML = PREF_ORDER.map((o) => `
   <span id="pv-${o}">0</span></div>`).join('');
 
 const maxSeen = { AL: 0.05, LH: 0.02, MB: 0.05, LO: 0.05 };
-const smooth = { AL: 0, LH: 0, MB: 0, LO: 0, GF: 0, PVLP: 0 };
+const smooth = { AL: 0, LH: 0, MB: 0, LO: 0, GF: 0, PVLP: 0, TH: 0 };
 
 function updatePanel(panel) {
   for (const k of ['AL', 'LH', 'MB', 'LO']) {
@@ -390,7 +529,8 @@ function updatePanel(panel) {
   }
   smooth.GF += (Math.min(1, panel.GF / brain.p.gfTheta) - smooth.GF) * 0.35;
   smooth.PVLP = Math.max(smooth.GF, panel.evade * 3);
-  for (const k of ['AL', 'LH', 'MB', 'LO', 'GF']) $(`act-${k}`).style.width = `${Math.min(100, smooth[k] * 100)}%`;
+  smooth.TH += (panel.TH - smooth.TH) * 0.25;
+  for (const k of ['AL', 'LH', 'MB', 'LO', 'GF', 'TH']) $(`act-${k}`).style.width = `${Math.min(100, smooth[k] * 100)}%`;
 }
 
 function updatePrefs() {
@@ -454,6 +594,13 @@ function handleEvents(events) {
     } else if (e.type === 'land') {
       const f = FRUITS[e.fruit.type];
       log(`${f.emoji} ${f.label} kokusunu izleyip üstüne kondu`);
+    } else if (e.type === 'rot') {
+      const f = FRUITS[e.from];
+      log(`🥵 Sıcakta ${f.label.toLowerCase()} çürüdü → kokusu geosmine döndü, artık <b>itici</b>`);
+      floatText('🥵 çürüdü', toV3(e.fruit.x, e.fruit.y, 0.9), '#c8a24a');
+    } else if (e.type === 'burn') {
+      log('🔥 Kızgın taşın üstünden geçti (enerji yanıyor)');
+      floatText('🔥', flyPos3(), '#ff6b35');
     } else if (e.type === 'eat') {
       const f = FRUITS[e.fruit.type];
       if (e.taste === 'reward') {
@@ -514,9 +661,10 @@ const LESIONS = {
   lh: { lhGain: 0 },
   mb: { learnRate: 0 },
   lc: { lcScale: Infinity },
+  th: { thermoGain: 0 },
 };
 function applyLesions() {
-  Object.assign(brain.p, BRAIN_DEFAULTS);
+  Object.assign(brain.p, BRAIN_DEFAULTS, ENVIRONMENTS[currentMap]);
   let any = false;
   document.querySelectorAll('[data-lesion]').forEach((cb) => {
     if (cb.checked) { Object.assign(brain.p, LESIONS[cb.dataset.lesion]); any = true; }
@@ -531,8 +679,9 @@ document.querySelectorAll('[data-lesion]').forEach((cb) => cb.addEventListener('
 
 $('reset').addEventListener('click', () => {
   brain = new FlyBrain(brainData);
-  world = new World(brain, { seed: (Math.random() * 1e9) | 0 });
+  world = new World(brain, { seed: (Math.random() * 1e9) | 0, map: currentMap });
   applyLesions();
+  buildHotStones();
   seedFruits();
   $('log').innerHTML = '';
   log('↺ Yeni sinek: hafızası boş, doğuştan tercihleri aynı');
@@ -542,6 +691,23 @@ function seedFruits() {
   for (const t of ['muz', 'elma', 'cilek', 'muz', 'mersin', 'mersin', 'curuk']) world.randomFruit(t);
 }
 seedFruits();
+
+function setMap(name, announce = true) {
+  currentMap = name;
+  world.setMap(name);
+  applyLesions();             // ortam parametreleri + açık lezyonlar
+  applyMapVisuals(name);
+  document.querySelectorAll('[data-map]').forEach((b) => b.classList.toggle('on', b.dataset.map === name));
+  $('map').value = name;
+  if ($('map-desc')) $('map-desc').textContent = MAP_DESC[name];
+  const url = new URL(location.href);
+  url.searchParams.set('harita', name);
+  history.replaceState(null, '', url);
+  if (announce) log(`${MAPS[name].emoji} <b>${MAPS[name].label}</b>: ${MAP_DESC[name]} <i>(hafıza korunur)</i>`);
+}
+$('map').addEventListener('change', (e) => setMap(e.target.value));
+document.querySelectorAll('[data-map]').forEach((b) => b.addEventListener('click', () => setMap(b.dataset.map, false)));
+setMap(currentMap, false);
 
 let autoFruitT = 0;
 let autoThrowT = 6;
@@ -638,7 +804,35 @@ function frame(now) {
         arr[i * 3 + 2] = Math.sin(ang + t * 0.15) * rad;
       });
       plume.geometry.attributes.position.needsUpdate = true;
-      plume.material.opacity = 0.35;
+      plume.material.opacity = currentMap === 'gece' ? 0.6 : 0.35;
+    }
+  }
+
+  // Harita animasyonları
+  if (currentMap === 'gece') {
+    const arr = fireflies.geometry.attributes.position.array;
+    fireflies.userData.seeds.forEach(([x, z, h, ph], i) => {
+      arr[i * 3] = x + Math.sin(t * 0.3 + ph) * 1.5;
+      arr[i * 3 + 1] = h + Math.sin(t * 0.7 + ph * 2) * 0.3;
+      arr[i * 3 + 2] = z + Math.cos(t * 0.25 + ph) * 1.5;
+    });
+    fireflies.geometry.attributes.position.needsUpdate = true;
+    fireflies.material.opacity = 0.55 + 0.45 * Math.sin(t * 3);
+    lantern.position.set(p.x - 1.5, p.y + 2.5, p.z + 1.5);
+  }
+  if (currentMap === 'sicak') {
+    rockMat.emissiveIntensity = 0.3 + 0.12 * Math.sin(t * 2.2);
+    for (const obj of hotGroup.children) {
+      if (!obj.isPoints) continue;
+      const arr = obj.geometry.attributes.position.array;
+      obj.userData.seeds.forEach(([a, ang, r], i) => {
+        const ph = (t * 0.35 + a) % 1;
+        const rad = r * obj.userData.r * 0.8;
+        arr[i * 3] = Math.cos(ang) * rad + Math.sin(t * 3 + i) * 0.05;
+        arr[i * 3 + 1] = 0.2 + ph * 2.2;
+        arr[i * 3 + 2] = Math.sin(ang) * rad;
+      });
+      obj.geometry.attributes.position.needsUpdate = true;
     }
   }
 

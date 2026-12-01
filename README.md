@@ -19,6 +19,21 @@ Gerçek bir meyve sineği (*Drosophila melanogaster*) beyninin bağlantı harita
 
 Sağdaki **beyin paneli** o an çalışan bölgeleri gerçek 3D şekilleriyle gösterir. Her meyve için sineğin **doğuştan** (Lateral Horn) ve **öğrenilmiş** (Mushroom Body) tercihini de canlı olarak çizer.
 
+## 🗺️ Haritalar: ortam beyni nasıl etkiler?
+
+Üç harita aynı beyni farklı koşullara sokar. Haritalar arasında geçince sineğin **hafızası korunur**; yalnızca ortam değişir. Doğrudan bağlantı: `?harita=gunduz`, `?harita=gece`, `?harita=sicak`.
+
+| | Ortam | Beyinde ne değişir? | Davranışta sonuç (testlerle ölçüldü) |
+|---|---|---|---|
+| 🌞 | **Gündüz bahçe** | Görme ve koku tam | Referans |
+| 🌙 | **Gece** | Az ışıkta fotoreseptör sinyali zayıf ve gürültülüdür; görsel sistem daha uzun süre biriktirir. LC4/LPLC2 girdisi %60, gürültülü ve yavaş. **Koku değişmez.** | Giant Fiber terliği gündüzün yarısı kadar mesafede fark eder (1,6 → 0,8 birim); isabetler yaklaşık 3 katına çıkar. Sinek meyveyi yine kokusuyla bulur. Gündüz hayvanı olduğu için yavaşlar. |
+| 🔥 | **Sıcak yaz öğlesi** | Güneşte kızmış taşlar antendeki sıcak algılayıcıların **VP2** glomerülünü uyarır (5 PN → Lateral Horn'a 2.921 sinaps) ve bu doğuştan iticidir. Meyveler ~40 saniyede çürür: koku esterlerden **geosmine** döner. | Sinek kızgın taşlardan uzak durur; VP2 girdisi kesilince taşın üstüne uçar. Taşın yanındaki meyve daha az çekici olur (beyin iki sinyali birleştirir). Çürüyen meyveyi bırakır, sıcakta enerjisi daha hızlı biter. |
+
+<p>
+  <img src="docs/screenshot-gece.jpg" alt="Gece haritası" width="49%">
+  <img src="docs/screenshot-sicak.jpg" alt="Sıcak harita" width="49%">
+</p>
+
 ## Beyin modeli
 
 Bütün bağlantı ağırlıkları neuPrint'ten çekilen **gerçek sinaps sayılarıdır** (`docs/data/brain.json`).
@@ -41,10 +56,11 @@ Görme ─► LC4 (71) + LPLC2 (85) ─► Giant Fiber + DNp02/04/11… ─► s
 **Modelin varsayımları** (connectome'da olmayan kısımlar):
 * **Nöron dinamikleri:** Basit ateşleme oranı modeli kullanılır. PN'ler kokuyu logaritmik kodlar (Weber yasası). KC'lerde ~%5-8 seyreklik APL geri beslemesiyle sağlanır.
 * **Koku profilleri:** Hangi kokunun hangi glomerülü uyardığı literatürden basitleştirilerek tanımlanmıştır.
-* **Lateral Horn okuma katmanı:** Doğuştan çekici (DM1, DM2, DM4, VA2, DP1m) ve itici (DA2, V) glomerül etiketleriyle kalibre edilir. Davranışı belirleyen temsil ise PN→LH bağlantılarından gelir.
+* **Lateral Horn okuma katmanı:** Doğuştan çekici (DM1, DM2, DM4, VA2, DP1m) ve itici (DA2, V, VP2-sıcak) glomerül etiketleriyle kalibre edilir. Davranışı belirleyen temsil ise PN→LH bağlantılarından gelir.
 * **Öğrenme kuralı:** Dopamin, aktif KC→MBON sinapslarını zayıflatır (Hige ve ark. 2015). Ödül öğrenmesi cezadan daha zayıf tutulmuştur.
 * **Görme:** Hemibrain'de retinotopi bilgisi olmadığı için LC alıcı alanları gözün görüş alanına eşit dağıtılmıştır. Sol göz ve sol anten, sağ yarıküre devresinin ayna kopyasıdır.
-* **Beden:** Hemibrain'de bacak ve kanat kontrolü (VNC) yoktur. Beyinden çıkan "dön / hızlan / kaç" sinyalleri basit bir uçuş modeline çevrilir.
+* **Beden:** Hemibrain'de bacak ve kanat kontrolü (VNC) yoktur. Beyinden çıkan "dön / hızlan / kaç" sinyalleri basit bir uçuş modeline çevrilir. Sinek bir meyveye ancak o meyvenin kendi kokusu çekiciyse konar (temasla koklama ve tatma).
+* **Ortamlar:** Gecenin görme üzerindeki etkisi (kazanç, gürültü, zaman sabiti) ve sıcaktaki hız/enerji farkları niteliksel olarak literatüre dayanır; sayısal değerler oyun için ayarlanmıştır.
 
 ## Testler: beyin gerçekten bir şey yapıyor mu?
 
@@ -52,11 +68,13 @@ Görme ─► LC4 (71) + LPLC2 (85) ─► Giant Fiber + DNp02/04/11… ─► s
 node --test tests/*.test.mjs
 ```
 
-13 test hem devreleri hem davranışı doğrular. Örnekler:
+20 test hem devreleri hem davranışı doğrular. Örnekler:
 * **Yiyecek arama:** Sinek 8 birim uzaktaki muzu yalnızca koku izleyerek bulur (12 denemede ≥ 11).
 * **Çürük meyve:** Yakınında çürük meyve olsa da ona hiç konmaz.
 * **Öğrenme:** Etrafta yalnızca zehirli mersin varken birkaç lokmadan sonra yemeyi bırakır. Muz ödülleri bu öğrenmeyi bozmaz.
 * **Lezyon deneyi:** Giant Fiber kesilince terlik isabetleri belirgin şekilde artar.
+* **Gece:** Giant Fiber daha geç ateşler ve isabetler artar, ama koku ile yiyecek bulma bozulmaz.
+* **Sıcak:** Sinek kızgın taşlara yaklaşmaz (VP2 lezyonunda yaklaşır). Meyveler çürür; sinek iyi meyvelerin arasındaki çürüğe konmaz.
 
 ## Veriyi yeniden üretmek
 
@@ -96,3 +114,6 @@ Connectome verisi [Janelia Research Campus – FlyEM Hemibrain](https://www.jane
 * Aso ve ark. (2014). *The neuronal architecture of the mushroom body provides a logic for associative learning.* eLife 3:e04577.
 * Hige ve ark. (2015). *Heterosynaptic plasticity underlies aversive olfactory learning in Drosophila.* Neuron 88(5).
 * von Reyn ve ark. (2014). *A spike-timing mechanism for action selection.* Nature Neuroscience 17.
+* Gallio ve ark. (2011). *The coding of temperature in the Drosophila brain.* Cell 144(4).
+* Frank ve ark. (2017). *Early integration of temperature and humidity stimuli in the Drosophila brain.* Current Biology 27(15).
+* Juusola & Hardie (2001). *Light adaptation in Drosophila photoreceptors.* Journal of General Physiology 117(1).
