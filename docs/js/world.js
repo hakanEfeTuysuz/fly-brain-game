@@ -12,6 +12,15 @@ export const FRUITS = {
   curuk:  { label: 'Çürük meyve',    emoji: '🤢', taste: 'punish', strength: 1.2 },
 };
 
+// Haritalar: dünyanın ve bedenin ortama bağlı ayarları (beyin tarafı: brain.js ENVIRONMENTS).
+export const MAPS = {
+  gunduz: { label: 'Gündüz bahçe', emoji: '🌞', cruise: 1.0, drain: 0.6, hotSpots: 0, rotTime: null },
+  // Gece: Drosophila gündüz aktiftir; gece yavaşlar ve daha az enerji harcar
+  gece:   { label: 'Gece', emoji: '🌙', cruise: 0.7, drain: 0.4, hotSpots: 0, rotTime: null },
+  // Sıcak: Q10 etkisiyle daha hızlı hareket ve metabolizma; güneşte kızmış taşlar; meyveler çürür
+  sicak:  { label: 'Sıcak yaz öğlesi', emoji: '🔥', cruise: 1.15, drain: 1.0, hotSpots: 6, rotTime: 40 },
+};
+
 const P = {
   arena: 22,            // arena yarıçapı
   odorLength: 4.5,      // koku konsantrasyonunun e-katlanma mesafesi
@@ -46,10 +55,11 @@ const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 const deg = (r) => (r * 180) / Math.PI;
 
 export class World {
-  constructor(brain, { seed = 1, params = {} } = {}) {
+  constructor(brain, { seed = 1, params = {}, map = 'gunduz' } = {}) {
     this.brain = brain;
     this.p = { ...P, ...params };
     this.rand = rng(seed);
+    this.hotSpots = [];
     this.time = 0;
     this.fruits = [];
     this.obstacles = [];
@@ -59,8 +69,48 @@ export class World {
       mode: 'fly', timer: 0, target: null, escapeDir: [0, 0], wander: 0,
       energy: 100, vh: 0,
     };
-    this.stats = { good: 0, poison: 0, rotten: 0, dodged: 0, hits: 0, escapes: 0 };
+    this.stats = { good: 0, poison: 0, rotten: 0, dodged: 0, hits: 0, escapes: 0, burns: 0 };
     this.lastOut = null;
+    this.burnCooldown = 0;
+    this.setMap(map);
+  }
+
+  /** Haritayı değiştirir (beynin hafızası korunur; yalnızca ortam parametreleri değişir). */
+  setMap(name, brainEnv = null) {
+    this.mapName = name;
+    this.map = MAPS[name];
+    if (brainEnv) Object.assign(this.brain.p, brainEnv);
+    this.hotSpots = [];
+    for (let i = 0; i < this.map.hotSpots; i++) {
+      // merkezden ve birbirinden uzak, güneşte kızmış taşlar
+      for (let tries = 0; tries < 40; tries++) {
+        const r = this.p.arena * (0.3 + 0.6 * this.rand());
+        const a = this.rand() * Math.PI * 2;
+        const spot = { x: r * Math.cos(a), y: r * Math.sin(a), r: 2.2 + this.rand() * 1.2 };
+        if (this.hotSpots.every((o) => Math.hypot(o.x - spot.x, o.y - spot.y) > o.r + spot.r + 2)) {
+          this.hotSpots.push(spot);
+          break;
+        }
+      }
+    }
+  }
+
+  /** Bir noktadaki sıcaklık uyarısı (0–1): VP2 sıcak algılayıcılarına giden girdi. */
+  heatAt(x, y) {
+    let h = 0;
+    for (const s of this.hotSpots) {
+      const d = Math.hypot(s.x - x, s.y - y) / s.r;
+      h = Math.max(h, Math.exp(-d * d));
+    }
+    return h;
+  }
+
+  /** Bir antenin duyduğu her şey: kokular + (varsa) sıcaklık glomerülü VP2. */
+  senseAt(x, y) {
+    const mix = this.odorAt(x, y);
+    const heat = this.heatAt(x, y);
+    if (heat > 0.003) mix.VP2 = heat;
+    return mix;
   }
 
   addFruit(type, x, y) {
@@ -146,13 +196,27 @@ export class World {
     const events = [];
     const f = this.fly;
     this.time += dt;
-    f.energy = Math.max(0, f.energy - 0.6 * dt);
+    f.energy = Math.max(0, f.energy - this.map.drain * dt);
+    this.burnCooldown = Math.max(0, this.burnCooldown - dt);
+
+    // Sıcakta meyveler çürür: koku esterlerden geosmine döner
+    if (this.map.rotTime) {
+      for (const fr of this.fruits) {
+        if (fr.eaten || FRUITS[fr.type].taste !== 'reward') continue;
+        fr.age = (fr.age || 0) + dt;
+        fr.rotAt ??= this.map.rotTime * (0.7 + 0.6 * this.rand());
+        if (fr.age > fr.rotAt && !(this.fly.mode === 'eat' && this.fly.target === fr)) {
+          events.push({ type: 'rot', fruit: fr, from: fr.type });
+          fr.type = 'curuk';
+        }
+      }
+    }
 
     // --- Duyular → beyin -----------------------------------------------------
     const ant = this.antennae();
     const { visL, visR } = this.vision();
     const out = this.brain.step(dt, {
-      odorL: this.odorAt(...ant.L), odorR: this.odorAt(...ant.R), visL, visR,
+      odorL: this.senseAt(...ant.L), odorR: this.senseAt(...ant.R), visL, visR,
     });
     this.lastOut = out;
 
@@ -201,7 +265,7 @@ export class World {
       }
       turn = Math.max(-this.p.maxTurn, Math.min(this.p.maxTurn, turn));
       f.heading = wrap(f.heading + turn * dt);
-      const want = this.p.cruise + 2.2 * Math.min(1, odorDrive);
+      const want = this.p.cruise * this.map.cruise + 2.2 * Math.min(1, odorDrive);
       f.speed += (Math.min(this.p.maxSpeed, want) - f.speed) * Math.min(1, dt * 2);
       f.x += Math.cos(f.heading) * f.speed * dt;
       f.y += Math.sin(f.heading) * f.speed * dt;
@@ -212,7 +276,9 @@ export class World {
       if (out.drive > 0.15) {
         for (const fr of this.fruits) {
           if (fr.eaten) continue;
-          if (Math.hypot(fr.x - f.x, fr.y - f.y) < this.p.eatRadius) {
+          if (Math.hypot(fr.x - f.x, fr.y - f.y) < this.p.eatRadius
+              // konmadan önce temas: beyin bu meyvenin kendi kokusunu çekici bulmalı
+              && this.brain.smell({ [fr.type]: 1 }).valence > 0.15) {
             f.mode = 'eat';
             f.timer = this.p.eatTime;
             f.target = fr;
@@ -224,6 +290,16 @@ export class World {
       }
     }
     f.h = Math.max(0.3, f.h);
+
+    // Kızgın taşın tam üstü yakar
+    if (this.hotSpots.length && this.heatAt(f.x, f.y) > 0.75) {
+      f.energy = Math.max(0, f.energy - 6 * dt);
+      if (this.burnCooldown === 0) {
+        this.stats.burns++;
+        this.burnCooldown = 2;
+        events.push({ type: 'burn' });
+      }
+    }
 
     // --- Engeller ----------------------------------------------------------------
     for (const o of this.obstacles) {

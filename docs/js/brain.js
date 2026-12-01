@@ -27,10 +27,21 @@ export const ODORS = {
 };
 
 // Doğuştan çekici / itici glomerüller (davranış deneylerinden; Semmelhack & Wang 2009,
-// Suh ve ark. 2004, Stensmyr ve ark. 2012). Lateral Horn okuma katmanı bunlarla kalibre edilir.
+// Suh ve ark. 2004, Stensmyr ve ark. 2012). VP2: antendeki sıcak algılayıcı hücrelerin
+// glomerülü; sinekler zararlı sıcaktan kaçar (Gallio ve ark. 2011, Frank ve ark. 2017).
+// Lateral Horn okuma katmanı bunlarla kalibre edilir.
 export const INNATE_LABELS = {
   attractive: ['DM1', 'DM2', 'DM4', 'VA2', 'DP1m'],
-  aversive: ['DA2', 'V'],
+  aversive: ['DA2', 'V', 'VP2'],
+};
+
+// Ortamlar: beynin ve bedenin dış koşullara bağlı parametreleri.
+// Gece: az ışıkta fotoreseptör sinyali zayıf ve gürültülüdür; görsel sistem daha uzun
+// süre biriktirir (Juusola & Hardie 2001). Koku etkilenmez.
+export const ENVIRONMENTS = {
+  gunduz: { lcGain: 1.0, lcNoise: 0.0, lcTau: 0.0 },
+  gece:   { lcGain: 0.6, lcNoise: 0.1, lcTau: 0.1 },
+  sicak:  { lcGain: 1.0, lcNoise: 0.0, lcTau: 0.0 },
 };
 
 const DEFAULTS = {
@@ -54,6 +65,10 @@ const DEFAULTS = {
   lcScale: 2.5,        // açısal genişleme hızı (rad/s) ölçeği
   gfTheta: 0.38,       // Giant Fiber ateşleme eşiği
   gfRefractory: 1.2,   // s
+  lcGain: 1.0,         // görsel kontrast kazancı (gece düşer)
+  lcNoise: 0.0,        // fotoreseptör gürültüsü (gece artar)
+  lcTau: 0.0,          // görsel zaman sabiti, s (gece uzun süre biriktirir)
+  thermoGain: 1.0,     // antendeki sıcak algılayıcılardan VP2'ye giden girdi (lezyon: 0)
 };
 
 const sum = (a) => a.reduce((s, x) => s + x, 0);
@@ -153,6 +168,10 @@ export class FlyBrain {
     this.gfIndex = data.dn.type.indexOf('Giant Fiber');
 
     this.trace = new Float32Array(this.nKC);
+    this.lcState = { L: new Float32Array(this.nLC), R: new Float32Array(this.nLC) };
+    this.noise = mulberry32(7);
+    const vp2 = this.glomIndex.VP2;
+    this.thermoPN = [...this.pnGlom.keys()].filter((i) => this.pnGlom[i] === vp2);
     this.gfCooldown = 0;
     this.lhReadout = this.fitInnateReadout();
   }
@@ -169,7 +188,7 @@ export class FlyBrain {
           if (glom in this.glomIndex) g[this.glomIndex[glom]] += a * c;
         }
       } else if (name in this.glomIndex) {
-        g[this.glomIndex[name]] += c;
+        g[this.glomIndex[name]] += name === 'VP2' ? c * this.p.thermoGain : c;
       }
     }
     return g;
@@ -261,7 +280,10 @@ export class FlyBrain {
     mb = this.p.mbMax * Math.tanh(mb / this.p.mbMax);   // öğrenilmiş değerlik sınırlı
     let kcActive = 0;
     for (let k = 0; k < this.nKC; k++) if (kc[k] > 0) kcActive++;
+    let thermo = 0;
+    for (const i of this.thermoPN) thermo += pn[i];
     return {
+      thermo: this.thermoPN.length ? thermo / this.thermoPN.length : 0,
       lh: lh * this.p.lhGain, mb, valence: lh * this.p.lhGain + mb, kc,
       intensity: sum(pn) / this.nPN, lhActivity: sum(lhn) / this.nLHN,
       kcFraction: kcActive / this.nKC, mbonActivity: sum(mbon) / this.nMBON,
@@ -311,7 +333,8 @@ export class FlyBrain {
    * objects: [{ az, el, size, rate }] — tek gözün gördüğü nesneler;
    * az/el derece (az > 0: gözün dış yanı), size açısal boyut (rad), rate genişleme hızı (rad/s).
    */
-  see(objects) {
+  /** eye: 'L' | 'R' (zamansal biriktirme durumu için), dt: adım süresi (s). */
+  see(objects, eye = null, dt = 1 / 30) {
     const lc = new Float32Array(this.nLC);
     const w2 = 2 * this.p.rfWidth * this.p.rfWidth;
     for (const o of objects) {
@@ -324,10 +347,16 @@ export class FlyBrain {
         const drive = this.isLPLC2[i]
           ? (o.rate / this.p.lcScale) * Math.min(1, o.size / 0.35)
           : o.rate / this.p.lcScale;
-        lc[i] += rf * drive;
+        lc[i] += rf * drive * this.p.lcGain;
       }
     }
-    for (let i = 0; i < this.nLC; i++) lc[i] = Math.tanh(lc[i]);
+    const state = eye ? this.lcState[eye] : null;
+    const k = state && this.p.lcTau > 0 ? Math.min(1, dt / this.p.lcTau) : 1;
+    for (let i = 0; i < this.nLC; i++) {
+      const noisy = this.p.lcNoise ? relu(lc[i] + this.p.lcNoise * (this.noise() * 2 - 1)) : lc[i];
+      const r = Math.tanh(noisy);
+      if (state) { state[i] += (r - state[i]) * k; lc[i] = state[i]; } else lc[i] = r;
+    }
     const dn = spmv(this.d.lc_dn, lc, this.nDN);
     for (let j = 0; j < this.nDN; j++) dn[j] = this.dnIn[j] ? dn[j] / this.dnIn[j] : 0;
     let evade = 0;
@@ -353,8 +382,8 @@ export class FlyBrain {
     }
     this.forget(dt);
 
-    const eyeL = this.see(sensors.visL || []);
-    const eyeR = this.see(sensors.visR || []);
+    const eyeL = this.see(sensors.visL || [], 'L', dt);
+    const eyeR = this.see(sensors.visR || [], 'R', dt);
     this.gfCooldown = Math.max(0, this.gfCooldown - dt);
     let escape = 0;
     const gf = Math.max(eyeL.gf, eyeR.gf);
@@ -382,6 +411,7 @@ export class FlyBrain {
         lh: (L.lh + R.lh) / 2,
         mb: (L.mb + R.mb) / 2,
         evade: (eyeL.evade + eyeR.evade) / 2,
+        TH: (L.thermo + R.thermo) / 2,
       },
     };
   }
