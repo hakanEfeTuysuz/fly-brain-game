@@ -20,18 +20,27 @@
 // değer olarak eklenir. Modelin varsayımları README'dedir.
 
 // ---------------------------------------------------------------------------
-// Kokular: her kokunun glomerül (koku reseptörü tipi) aktivasyon profili (0–1).
-// Literatürden basitleştirilmiştir: meyve esterleri ve sirke DM1/DM2/DM4/VA2/DP1m'yi,
-// geosmin (çürüme / küf) DA2'yi, CO2 V glomerülünü uyarır. Her meyveye ayırt edici birkaç
-// glomerül eklenmiştir (Mushroom Body'nin meyveleri birbirinden ayırabilmesi için).
+// Kokular: her meyvenin glomerül (koku reseptörü tipi) aktivasyon profili (0–1).
+// Asıl profiller DoOR veritabanının ölçülmüş yanıtlarından gelir (docs/data/odors.json,
+// prepare/fetch_door.py; withOdors ile beyne verilir). Aşağıdaki elle yazılmış profiller
+// yalnızca odors.json yoksa kullanılan yedektir.
 // ---------------------------------------------------------------------------
-export const ODORS = {
+export const FALLBACK_ODORS = {
   muz:    { DM1: 0.9, DM3: 0.7, VM3: 0.5, DL2d: 0.4, DM4: 0.3 },
   elma:   { DM2: 0.9, VA5: 0.6, DC3: 0.5, DM4: 0.4, DM1: 0.3 },
   cilek:  { DM4: 0.8, VC3: 0.6, DM1: 0.4, DL1: 0.4, VA2: 0.3 },
   mersin: { DC1: 0.7, DM2: 0.6, VM7d: 0.6, VA2: 0.5, DM5: 0.4 },   // zehirli ama güzel kokar
   curuk:  { DA2: 1.0, V: 0.7, DM2: 0.1 },                         // geosmin + CO2 (küf, fermantasyon)
 };
+
+/** Beyin verisine DoOR koku profillerini ekler: odorsJson = docs/data/odors.json içeriği. */
+export function withOdors(data, odorsJson) {
+  const odors = Object.fromEntries(Object.entries(odorsJson.fruits).map(([k, f]) => [k, f.profile]));
+  return { ...data, odors };
+}
+
+/** Oyundaki koku adları (meyveler). */
+export const ODOR_NAMES = Object.keys(FALLBACK_ODORS);
 
 // Doğuştan çekici / itici glomerüller (davranış deneylerinden; Semmelhack & Wang 2009,
 // Suh ve ark. 2004, Stensmyr ve ark. 2012). VP2: antendeki sıcak algılayıcıların glomerülü;
@@ -52,12 +61,12 @@ export const ENVIRONMENTS = {
 
 const DEFAULTS = {
   // Antennal Lobe
-  ornFloor: 0.003,     // reseptörün hissettiği en zayıf uyarı (log kodlamanın alt ucu)
+  ornFloor: 0.001,     // reseptörün hissettiği en zayıf uyarı (log kodlamanın alt ucu)
   ornRef: 1.5,         // log kodlamanın üst ucu (bu uyarıda ORN ≈ 1)
   // Kazançlar. İşaretler veriden gelir; yerel nöronların (LN) baskılayıcı (GABA/glutamat)
   // sinapsları uyarıcı (kolinerjik eLN) sinapslarından daha etkili kabul edilir
   // (Olsen & Wilson 2008: yanal inhibisyon yanal uyarıdan baskındır).
-  gOP: 0.7,            // ORN → PN (PN'ler doygunluğa ulaşmadan yön farkını taşısın)
+  gOP: 1.0,            // ORN → PN
   ipsiRelease: 1.4,    // aynı taraftaki ORN→PN sinapslarının salım üstünlüğü (Gaudry ve ark. 2013)
   gLPe: 0.3, gLPi: 2.0,   // LN → PN (uyarıcı / baskılayıcı sinapslar)
   gPP: 0.2,            // PN → PN
@@ -69,15 +78,17 @@ const DEFAULTS = {
   alAlpha: 0.5,        // her yinelemede hedefe yaklaşma oranı
   alIters: 3,          // oyun adımı başına Antennal Lobe yinelemesi
   settleIters: 14,     // tek seferlik değerlendirme (tercih, kalibrasyon) için
-  latGain: 300,        // iki Antennal Lobe arasındaki (eşitlenmiş) PN farkı → dönüş komutu
+  latGain: 600,        // iki Antennal Lobe arasındaki (eşitlenmiş) PN farkı → dönüş komutu
+  valGate: 8,          // değerliğin işareti yönü belirler; zayıf ama net değerlik de yeterli
   // Mushroom Body
-  kcTheta: 0.08,       // KC eşiği → meyve kokularında ~%8–12 KC aktif
-  aplGain: 3.0,
-  mbGain: 160,         // öğrenilmiş değerliğin ölçeği (iki ceza doğuştan çekimi yener)
+  kcTheta: 0.15,       // KC eşiği → orta/yüksek yoğunlukta ~%7–11 KC aktif
+  aplGain: 40,         // APL geri beslemesi (dengeye oturan döngü; gerçek profiller geniş)
+  aplIters: 8,         // APL ⇄ KC geri besleme döngüsünün yineleme sayısı
+  mbGain: 350,         // öğrenilmiş değerliğin ölçeği (iki ceza doğuştan çekimi yener)
   mbMax: 3.5,
   learnRate: 0.5,
-  rewardScale: 0.35,
-  eligThreshold: 0.5,
+  rewardScale: 1.0,    // ödül ve ceza öğrenmesi eşit güçte
+  eligThreshold: 0.75, // yalnızca kokunun en güçlü uyardığı KC'ler öğrenir (özgüllük)
   minWeight: 0.1,
   recovery: 0.00002,
   traceTau: 1.5,
@@ -177,6 +188,7 @@ export class FlyBrain {
   constructor(data, params = {}) {
     this.p = { ...DEFAULTS, ...params };
     this.d = data;
+    this.odors = data.odors || FALLBACK_ODORS;
     const G = data.groups;
     this.n = Object.fromEntries(Object.entries(G).map(([k, g]) => [k, g.type.length]));
     this.side = Object.fromEntries(Object.entries(G).map(([k, g]) => [k, Int8Array.from(g.side, (s) => (s === 'left' ? 0 : 1))]));
@@ -287,7 +299,7 @@ export class FlyBrain {
   glomDrive(mix) {
     const g = {};
     for (const [name, c] of Object.entries(mix || {})) {
-      const profile = ODORS[name];
+      const profile = this.odors[name];
       if (profile) {
         for (const [glom, a] of Object.entries(profile)) g[glom] = (g[glom] || 0) + a * c;
       } else {
@@ -339,11 +351,19 @@ export class FlyBrain {
   kcRates(pn) {
     const { m, n, p } = this;
     const x = m.pn_kc.addTo(new Float32Array(n.kc), pn);
-    // APL (her yarıkürede bir tane): KC'lerden toplanır, KC'lere GABA ile geri döner
-    const pre = Float32Array.from(x, (v) => relu(v - p.kcTheta));
-    const apl = m.kc_apl.addTo(new Float32Array(n.apl), pre);
-    const inh = m.apl_kc.addTo(new Float32Array(n.kc), apl);   // negatif
-    const kc = new Float32Array(n.kc);
+    // APL (her yarıkürede bir tane): KC'lerden toplanır, KC'lere GABA ile geri döner.
+    // Geri besleme döngüsü birkaç yinelemede dengeye oturur (Lin ve ark. 2014); tek adımda
+    // hesaplamak güçlü kokularda aşırı inhibisyona yol açar.
+    const kc = Float32Array.from(x, (v) => relu(v - p.kcTheta));
+    const apl = new Float32Array(n.apl);
+    for (let it = 0; it < p.aplIters; it++) {
+      const target = m.kc_apl.addTo(new Float32Array(n.apl), kc);
+      for (let j = 0; j < n.apl; j++) apl[j] += 0.5 * (target[j] - apl[j]);
+      const inh = m.apl_kc.addTo(new Float32Array(n.kc), apl);   // negatif
+      for (let k = 0; k < n.kc; k++) kc[k] += 0.5 * (relu(x[k] - p.kcTheta + p.aplGain * inh[k]) - kc[k]);
+    }
+    // dengeye gelen APL ile kesin çıktı (eşiğin altındaki KC'ler tam olarak sessiz)
+    const inh = m.apl_kc.addTo(new Float32Array(n.kc), apl);
     for (let k = 0; k < n.kc; k++) kc[k] = relu(x[k] - p.kcTheta + p.aplGain * inh[k]);
     return kc;
   }
@@ -540,7 +560,7 @@ export class FlyBrain {
     // Sabit anatomik sol/sağ farkı, aynı kokunun iki antene eşit geldiği durumla karşılaştırılarak
     // çıkarılır (statik asimetriye tam duyusal adaptasyon varsayımı).
     const lat = this.lateral(this.al.pn) - this.lateral(this.alSym.pn);
-    const odorTurn = Math.max(-1, Math.min(1, p.latGain * lat * Math.tanh(2 * ev.valence)));
+    const odorTurn = Math.max(-1, Math.min(1, p.latGain * lat * Math.tanh(p.valGate * ev.valence)));
     const evadeTurn = eye.evade[1] - eye.evade[0];   // sağdaki tehditten sola dön
     return {
       turn: odorTurn + 2.5 * evadeTurn,

@@ -3,9 +3,12 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { FlyBrain, ODORS } from '../docs/js/brain.js';
+import { FlyBrain, ODOR_NAMES, withOdors } from '../docs/js/brain.js';
 
-const data = JSON.parse(fs.readFileSync(new URL('../docs/data/brain.json', import.meta.url)));
+const data = withOdors(
+  JSON.parse(fs.readFileSync(new URL('../docs/data/brain.json', import.meta.url))),
+  JSON.parse(fs.readFileSync(new URL('../docs/data/odors.json', import.meta.url))),
+);
 const fresh = () => new FlyBrain(data);
 const GOOD = ['muz', 'elma', 'cilek'];
 
@@ -31,13 +34,16 @@ test('Doğuştan tercih: meyveler çekici, çürük meyve itici, kokusuzluk nöt
   assert.ok(Math.abs(b.smell({}).valence) < 1e-6, 'kokusuz ortam nötr olmalı');
 });
 
-test('Kenyon hücreleri meyve kokularını seyrek kodlar (%2–15), konsantrasyondan büyük ölçüde bağımsız', () => {
+test('Kenyon hücreleri meyve kokularını seyrek kodlar (%2–15); çok zayıf kokuda daha az hücre yanıt verir', () => {
+  // Orta-yüksek yoğunlukta seyreklik APL sayesinde yaklaşık sabittir; çok zayıf kokularda
+  // daha az KC eşiği aşar (sineklerde de böyledir; Honegger ve ark. 2011).
   const b = fresh();
   for (const o of [...GOOD, 'mersin']) {
-    for (const c of [0.1, 0.5, 1]) {
+    for (const c of [0.3, 0.6, 1]) {
       const f = b.smell({ [o]: c }).kcFraction;
       assert.ok(f > 0.02 && f < 0.15, `${o}@${c}: KC oranı ${f.toFixed(3)}`);
     }
+    assert.ok(b.smell({ [o]: 0.1 }).kcFraction > 0.002, `${o}@0.1: hiç KC yanıt vermiyor`);
   }
 });
 
@@ -70,20 +76,28 @@ test('Yönelme: meyve kokusu hangi antende güçlüyse o yana, çürük kokudan 
   assert.ok(away.turn < -0.1, `çürük solda güçlü → sağa dönmeli (turn=${away.turn})`);
 });
 
-test('Öğrenme: zehirli meyve cezayla eşleşince kaçınılır, diğer meyveler etkilenmez', () => {
+test('Öğrenme: zehirli meyve cezayla itici olur; ceza en çok o kokuyu etkiler, ödül benzer meyveyi geri kazandırır', () => {
+  // Gerçek (DoOR) koku profilleri birbirine benzer: tek kokuyla şartlandırma benzer kokulara da
+  // genelleşir (sineklerde de böyledir). Ayırt etme, farklı kokuların farklı sonuçlarla
+  // eşleşmesiyle (diferansiyel şartlandırma) güçlenir.
   const b = fresh();
-  const before = b.preference('mersin').total;
-  const bananaBefore = b.preference('muz').total;
-  for (let i = 0; i < 3; i++) {
-    for (let t = 0; t < 45; t++) b.step(1 / 30, { odorL: { mersin: 0.8 }, odorR: { mersin: 0.8 } });
-    b.dopamine('punish');
-    for (let t = 0; t < 90; t++) b.step(1 / 30, { odorL: {}, odorR: {} });
-  }
-  const after = b.preference('mersin');
-  assert.ok(before > 0, 'naif sinek mersini sever');
-  assert.ok(after.mb < 0 && after.total < 0, `mersin öğrenilmiş kaçınma (mb=${after.mb}, total=${after.total})`);
-  const banana = b.preference('muz').total;
-  assert.ok(banana > 0.5 * bananaBefore, `muz tercihi korunmalı (${bananaBefore} → ${banana})`);
+  const before = Object.fromEntries(['mersin', 'muz'].map((o) => [o, b.preference(o).total]));
+  assert.ok(before.mersin > 0, 'naif sinek mersini sever');
+  for (let i = 0; i < 2; i++) b.dopamine('punish', 1, { mersin: 1 });
+  const mersin = b.preference('mersin');
+  const muz = b.preference('muz').total;
+  assert.ok(mersin.mb < 0 && mersin.total < 0, `mersin itici olmalı (mb=${mersin.mb}, total=${mersin.total})`);
+  const dropM = before.mersin - mersin.total;
+  const dropB = before.muz - muz;
+  assert.ok(dropM > 1.5 * dropB, `ceza mersini muzdan belirgin şekilde fazla etkilemeli (${dropM.toFixed(2)} / ${dropB.toFixed(2)})`);
+  assert.ok(muz > 0, `genelleme kısmi olmalı: muz doğuştan çekiciliğini korur (${muz.toFixed(2)})`);
+  // Diferansiyel: muz ödülle eşleşince muz yeniden çekici, mersin itici kalır
+  for (let i = 0; i < 3; i++) b.dopamine('reward', 1, { muz: 1 });
+  const muzAfter = b.preference('muz').total;
+  const mersinAfter = b.preference('mersin').total;
+  assert.ok(muzAfter > 0.5 * before.muz, `muz ödülle geri kazanılmalı (${muzAfter.toFixed(2)})`);
+  assert.ok(mersinAfter < muzAfter - 0.5 && mersinAfter < before.mersin - 0.5,
+    `diferansiyel öğrenme: mersin (${mersinAfter.toFixed(2)}) muzdan (${muzAfter.toFixed(2)}) ve kendi başlangıcından belirgin şekilde düşük kalmalı`);
 });
 
 test('Öğrenme: ödül tercihi artırır', () => {

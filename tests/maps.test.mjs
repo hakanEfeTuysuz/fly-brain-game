@@ -2,10 +2,13 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { FlyBrain, ENVIRONMENTS } from '../docs/js/brain.js';
+import { FlyBrain, ENVIRONMENTS, withOdors } from '../docs/js/brain.js';
 import { World } from '../docs/js/world.js';
 
-const data = JSON.parse(fs.readFileSync(new URL('../docs/data/brain.json', import.meta.url)));
+const data = withOdors(
+  JSON.parse(fs.readFileSync(new URL('../docs/data/brain.json', import.meta.url))),
+  JSON.parse(fs.readFileSync(new URL('../docs/data/odors.json', import.meta.url))),
+);
 const DT = 1 / 30;
 const make = (map, seed, extra = {}) =>
   new World(new FlyBrain(data, { ...ENVIRONMENTS[map], ...extra }), { seed, map });
