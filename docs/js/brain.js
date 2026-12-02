@@ -15,8 +15,9 @@
 //   Öğrenme: dopamin (ödül = PAM, ceza = PPL1) aktif KC→MBON sinapslarını zayıflatır
 //            (Hige ve ark. 2015; Aso ve ark. 2014).
 //
-// Sol/sağ yön farkı, ORN'lerin kendi tarafındaki PN'lere daha güçlü bağlanmasından doğar
-// (FlyWire'da sinapsların %63'ü; Gaudry ve ark. 2013). Modelin varsayımları README'dedir.
+// Sol/sağ yön farkı: ORN→PN sinaps sayıları neredeyse simetriktir; fark, aynı taraftaki
+// sinapsların daha fazla nörotransmitter salmasından doğar (Gaudry ve ark. 2013) ve ölçülmüş
+// değer olarak eklenir. Modelin varsayımları README'dedir.
 
 // ---------------------------------------------------------------------------
 // Kokular: her kokunun glomerül (koku reseptörü tipi) aktivasyon profili (0–1).
@@ -56,7 +57,8 @@ const DEFAULTS = {
   // Kazançlar. İşaretler veriden gelir; yerel nöronların (LN) baskılayıcı (GABA/glutamat)
   // sinapsları uyarıcı (kolinerjik eLN) sinapslarından daha etkili kabul edilir
   // (Olsen & Wilson 2008: yanal inhibisyon yanal uyarıdan baskındır).
-  gOP: 2.5,            // ORN → PN
+  gOP: 0.7,            // ORN → PN (PN'ler doygunluğa ulaşmadan yön farkını taşısın)
+  ipsiRelease: 1.4,    // aynı taraftaki ORN→PN sinapslarının salım üstünlüğü (Gaudry ve ark. 2013)
   gLPe: 0.3, gLPi: 2.0,   // LN → PN (uyarıcı / baskılayıcı sinapslar)
   gPP: 0.2,            // PN → PN
   gOL: 2.0,            // ORN → LN
@@ -67,11 +69,11 @@ const DEFAULTS = {
   alAlpha: 0.5,        // her yinelemede hedefe yaklaşma oranı
   alIters: 3,          // oyun adımı başına Antennal Lobe yinelemesi
   settleIters: 14,     // tek seferlik değerlendirme (tercih, kalibrasyon) için
-  latGain: 400,        // iki Antennal Lobe arasındaki (eşitlenmiş) PN farkı → dönüş komutu
+  latGain: 300,        // iki Antennal Lobe arasındaki (eşitlenmiş) PN farkı → dönüş komutu
   // Mushroom Body
-  kcTheta: 0.16,
+  kcTheta: 0.08,       // KC eşiği → meyve kokularında ~%8–12 KC aktif
   aplGain: 3.0,
-  mbGain: 90,          // öğrenilmiş değerliğin ölçeği
+  mbGain: 160,         // öğrenilmiş değerliğin ölçeği (iki ceza doğuştan çekimi yener)
   mbMax: 3.5,
   learnRate: 0.5,
   rewardScale: 0.35,
@@ -121,6 +123,18 @@ class Sparse {
     this.nPost = nPost;
     this.abs = new Float32Array(nPost);
     for (let e = 0; e < this.w.length; e++) this.abs[this.post[e]] += Math.abs(this.w[e]);
+    this.normalize();
+  }
+
+  /** Etkin ağırlığı ölçekler (ör. fizyolojik salım farkı) ve normalizasyonu yeniler. */
+  scale(fn) {
+    for (let e = 0; e < this.w.length; e++) this.w[e] *= fn(this.pre[e], this.post[e]);
+    this.abs.fill(0);
+    for (let e = 0; e < this.w.length; e++) this.abs[this.post[e]] += Math.abs(this.w[e]);
+    this.normalize();
+  }
+
+  normalize() {
     this.wn = new Float32Array(this.w.length);
     for (let e = 0; e < this.w.length; e++) this.wn[e] = this.w[e] / this.abs[this.post[e]];
   }
@@ -173,6 +187,11 @@ export class FlyBrain {
       pn_kc: M('pn_kc', 'kc'), kc_apl: M('kc_apl', 'apl'), apl_kc: M('apl_kc', 'kc'),
       kc_mbon: M('kc_mbon', 'mbon'), pn_lh: M('pn_lh', 'lh'), lc_dn: M('lc_dn', 'dn'),
     };
+
+    // Sinaps sayıları sol/sağ için neredeyse simetriktir; yön bilgisi, aynı taraftaki ORN
+    // sinapslarının sinaps başına daha fazla nörotransmitter salmasından doğar (Gaudry ve ark.
+    // 2013). Bu fizyolojik özellik connectome'da görünmez, ölçülmüş değer olarak eklenir.
+    this.m.orn_pn.scale((o, q) => (this.side.orn[o] === this.side.pn[q] ? this.p.ipsiRelease : 1));
 
     // ORN'ler glomerül ve tarafa göre (koku girdisi buradan verilir)
     this.ornGlom = data.orn_glom;

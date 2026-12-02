@@ -55,15 +55,16 @@ Sol/sağ göz ─► LC4 (104) + LPLC2 (210) ─► Giant Fiber (DNp01) + 26 ine
 **Veriden çıkan sonuçlar:**
 * **MBON yönü, iki bağımsız yöntemle aynı çıkıyor.** Her MBON'un "yaklaş" ya da "kaç" yönü, ona sinaps yapan dopamin nöronlarının sınıfından hesaplanır (PAM → kaç, PPL1 → yaklaş; Aso ve ark. 2014). FlyWire'da bu yöntemle bulunan yönler, hemibrain'de MB bölmelerinden bulunanlarla **86 tipin 82'sinde aynı**.
 * **Tehlike kokuları öğrenme merkezini büyük ölçüde atlıyor.** Geosmin (DA2), CO2 (V) ve sıcak (VP2) glomerüllerinin PN'leri çıktılarının yalnızca **%17-26**'sını Mushroom Body'ye gönderir; meyve glomerüllerinde bu oran **%47-62**'dir. Bu "doğuştan tehlike hattı" hem hemibrain'de hem FlyWire'da görülür.
-* **Antenler kendi taraflarına daha güçlü bağlı.** Koku reseptörleri sinapslarının %63'ünü kendi tarafındaki PN'lere yapar (Gaudry ve ark. 2013). Sineğin sağ/sol koku farkını hissetmesi buradan doğar.
+* **Sol/sağ koku farkı bağlantı haritasında görünmüyor.** Her glomerülde reseptörlerin PN'lere yaptığı sinapslar neredeyse simetrik: kendi tarafın payı %31-58 arasında. Bu, Gaudry ve ark.'nın (2013) bulgusuyla örtüşür: sineklerde yön bilgisi sinaps **sayısından** değil, kendi taraftaki sinapsların sinaps başına **daha fazla nörotransmitter salmasından** gelir. Model bu ölçülmüş farkı (×1,4) ekleyene kadar karışık kokularda sinek çoğu zaman ters yöne dönüyordu.
 * **Kaçış devresi.** LC4 / LPLC2'nin en güçlü hedefleri DNp04, DNp103 ve **Giant Fiber (DNp01)**; bunlar kaçış davranışıyla bilinen inen nöronlardır.
 
 **Modelin varsayımları** (connectome'da olmayan kısımlar):
 * **Nöron dinamikleri:** Spike yerine basit ateşleme oranı modeli kullanılır. Koku reseptörleri uyarıyı logaritmik kodlar (Weber yasası).
 * **Kazançlar:** İşaretler veriden gelir, ama yolak başına kazançlar elle ayarlanmıştır. Yerel nöronların baskılayıcı sinapsları, uyarıcı sinapslarından daha etkili kabul edilir (Olsen & Wilson 2008). Not: FlyWire'ın nörotransmitter tahmini yerel nöronlarda düşük güvenlidir (medyan 0,44).
-* **Yön bulma:** Hangi antenin daha güçlü uyarıldığı, iki Antennal Lobe'daki PN farkından okunur. İki varsayım vardır:
-  * Bu farkın beyinde nasıl hareket komutuna dönüştüğünü gösteren devre (LAL, inen nöronlar) modelde yoktur.
+* **Yön bulma:** Hangi antenin daha güçlü uyarıldığı, iki Antennal Lobe'daki PN farkından okunur. Üç varsayım vardır:
+  * Aynı taraftaki ORN→PN sinapsları 1,4 kat daha etkilidir. Bu connectome'da yoktur; ölçülmüş fizyolojik değerdir (Gaudry ve ark. 2013).
   * PN yanıtları homeostatik olarak eşitlenir (Kazama & Wilson 2008); FlyWire bireyindeki sabit sol/sağ anatomik farka da tam uyum sağlandığı varsayılır.
+  * Bu farkın beyinde nasıl hareket komutuna dönüştüğünü gösteren devre (LAL, inen nöronlar) modelde yoktur.
 * **Koku profilleri:** Hangi kokunun hangi glomerülü uyardığı literatürden basitleştirilerek tanımlanmıştır.
 * **Doğuştan değerlik okuma katmanı:** Çekici (DM1, DM2, DM4, VA2, DP1m) ve itici (DA2, V, VP2) glomerül etiketleriyle kalibre edilir. Temsil PN→üçüncü düzey bağlantılarından gelir.
 * **Öğrenme kuralı:** Dopamin, aktif KC→MBON sinapslarını zayıflatır (Hige ve ark. 2015). Ödül öğrenmesi cezadan daha zayıf tutulmuştur.
