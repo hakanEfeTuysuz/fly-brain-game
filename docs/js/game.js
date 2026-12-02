@@ -2,7 +2,7 @@
 // Beyin modeli (brain.js) ve dünya (world.js) grafikten bağımsızdır; burada yalnızca çizilir.
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { FlyBrain, ENVIRONMENTS } from './brain.js';
+import { FlyBrain, ENVIRONMENTS, withOdors } from './brain.js';
 import { World, FRUITS, MAPS } from './world.js';
 
 const STEP = 1 / 30;            // beyin/dünya adımı (s)
@@ -14,10 +14,12 @@ const toV3 = (x, y, h = 0) => new THREE.Vector3(x, h, -y);
 // ----------------------------------------------------------------------------
 // Veri ve beyin
 // ----------------------------------------------------------------------------
-const [brainData, regionData] = await Promise.all([
+const [connectome, regionData, odorData] = await Promise.all([
   fetch('data/brain.json').then((r) => r.json()),
   fetch('data/regions.json').then((r) => r.json()),
+  fetch('data/odors.json').then((r) => r.json()),
 ]);
+const brainData = withOdors(connectome, odorData);   // DoOR'dan ölçülmüş koku profilleri
 const nNeurons = Object.values(brainData.groups).reduce((s, g) => s + g.type.length, 0);
 const nSynapses = Object.values(brainData.mats).reduce((s, m) => s + m.synapses, 0);
 $('n-neurons').textContent = nNeurons.toLocaleString('tr-TR');

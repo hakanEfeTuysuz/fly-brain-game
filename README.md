@@ -1,6 +1,6 @@
 # 🪰 Sinek Beyni Oyunu
 
-Gerçek bir meyve sineği (*Drosophila melanogaster*) beyninin bağlantı haritasından (connectome) kurulmuş bir beyin modeli, 3D bir bahçede **meyve topluyor**, **zehirli meyveden kaçınmayı öğreniyor** ve **fırlatılan terliklerden kaçıyor**. Sineği sen yönetmiyorsun: onu yöneten, **FlyWire tam beyin connectome'undan** alınmış iki yarıkürede **13.183 gerçek nöron** ve **2,8 milyon gerçek sinaps**. Her sinapsın uyarıcı mı baskılayıcı mı olduğu da nörotransmitter verisinden geliyor.
+Gerçek bir meyve sineği (*Drosophila melanogaster*) beyninin bağlantı haritasından (connectome) kurulmuş bir beyin modeli, 3D bir bahçede **meyve topluyor**, **zehirli meyveden kaçınmayı öğreniyor** ve **fırlatılan terliklerden kaçıyor**. Sineği sen yönetmiyorsun: onu yöneten, **FlyWire tam beyin connectome'undan** alınmış iki yarıkürede **13.183 gerçek nöron** ve **2,8 milyon gerçek sinaps**. Her sinapsın uyarıcı mı baskılayıcı mı olduğu da nörotransmitter verisinden geliyor. Meyvelerin kokuları da gerçek: her biri gerçek uçucu bileşiklerin karışımı ve bu bileşiklerin koku reseptörlerine etkisi **DoOR** veritabanındaki ölçümlerden geliyor.
 
 ### 🎮 [Tarayıcıda oyna → hakanefetuysuz.github.io/fly-brain-game](https://hakanefetuysuz.github.io/fly-brain-game/)
 
@@ -58,6 +58,22 @@ Sol/sağ göz ─► LC4 (104) + LPLC2 (210) ─► Giant Fiber (DNp01) + 26 ine
 * **Sol/sağ koku farkı bağlantı haritasında görünmüyor.** Her glomerülde reseptörlerin PN'lere yaptığı sinapslar neredeyse simetrik: kendi tarafın payı %31-58 arasında. Bu, Gaudry ve ark.'nın (2013) bulgusuyla örtüşür: sineklerde yön bilgisi sinaps **sayısından** değil, kendi taraftaki sinapsların sinaps başına **daha fazla nörotransmitter salmasından** gelir. Model bu ölçülmüş farkı (×1,4) ekleyene kadar karışık kokularda sinek çoğu zaman ters yöne dönüyordu.
 * **Kaçış devresi.** LC4 / LPLC2'nin en güçlü hedefleri DNp04, DNp103 ve **Giant Fiber (DNp01)**; bunlar kaçış davranışıyla bilinen inen nöronlardır.
 
+### 👃 Gerçek koku verisi (DoOR)
+
+Meyvelerin kokuları gerçek uçucu bileşiklerin karışımıdır. Her bileşiğin koku reseptörlerine etkisi, onlarca çalışmanın ölçümlerini birleştiren **DoOR 2.0** veritabanından gelir (Münch & Galizia 2016). Hesaplama `prepare/fetch_door.py` ile yapılır, sonuç `docs/data/odors.json` dosyasındadır.
+
+| Meyve | Bileşikler (göreli ağırlık) | En güçlü uyarılan glomerüller |
+|---|---|---|
+| 🍌 Muz | izoamil asetat 1,0 · izobütil asetat 0,5 · bütil asetat 0,4 · izoamil bütirat 0,3 · pentil asetat 0,3 | DM3, VM5v, VM2, DM2 |
+| 🍎 Elma | heksil asetat 1,0 · bütil asetat 0,7 · etil 2-metilbütanoat 0,6 · heksanal 0,3 · (E)-2-heksenal 0,3 | VC3, DM3, DM2, VM5d |
+| 🍓 Çilek | metil bütirat 1,0 · etil hekzanoat 0,8 · metil hekzanoat 0,7 · etil bütirat 0,6 · linalol 0,3 · γ-dekalakton 0,3 | DM2, DM3, VM2, VM5v |
+| 🫐 Zehirli mersin | yaban mersini uçucuları: etil izovalerat · etil 2-metilbütanoat · etil bütirat · 1,8-sineol · (E)-2-heksenal · linalol | VC3, VM7d, DM5, VM2 |
+| 🤢 Çürük meyve | geosmin 1,0 · CO2 0,6 | V, DA2 |
+
+**Gerçek veriden çıkan sonuçlar:**
+* **Bir veri artefaktı bulundu.** Geosmine özgü DA2 glomerülü (Or56a), ham DoOR değerlerinde birçok meyve bileşiğine de yanıt veriyor gibi görünüyordu. Oysa yanıt vermeyen kokular da ~0,30 alıyordu; bu, çalışmalar birleştirilirken oluşan bir taban kaymasıydı. Her reseptörün medyan yanıtı taban kabul edilince DA2 yalnızca geosmine yanıt verir hale geldi. Bu, Stensmyr ve ark.'nın (2012) "özel tehlike kanalı" bulgusuyla uyumlu.
+* **Gerçek meyve kokuları birbirine çok benzer.** Kenyon hücresi kodlarının örtüşmesi elle yazılmış profillerdekinden fazla. Bu yüzden zehirli mersinden öğrenilen kaçınma muza ve elmaya **kısmen genelleşir**; sineklerde de benzer kokular arasında genelleme bilinen bir olgudur. Sinek muz yedikçe ödül aldığı için oyunda ayırt etme zamanla güçlenir (diferansiyel şartlandırma).
+
 **Modelin varsayımları** (connectome'da olmayan kısımlar):
 * **Nöron dinamikleri:** Spike yerine basit ateşleme oranı modeli kullanılır. Koku reseptörleri uyarıyı logaritmik kodlar (Weber yasası).
 * **Kazançlar:** İşaretler veriden gelir, ama yolak başına kazançlar elle ayarlanmıştır. Yerel nöronların baskılayıcı sinapsları, uyarıcı sinapslarından daha etkili kabul edilir (Olsen & Wilson 2008). Not: FlyWire'ın nörotransmitter tahmini yerel nöronlarda düşük güvenlidir (medyan 0,44).
@@ -65,9 +81,13 @@ Sol/sağ göz ─► LC4 (104) + LPLC2 (210) ─► Giant Fiber (DNp01) + 26 ine
   * Aynı taraftaki ORN→PN sinapsları 1,4 kat daha etkilidir. Bu connectome'da yoktur; ölçülmüş fizyolojik değerdir (Gaudry ve ark. 2013).
   * PN yanıtları homeostatik olarak eşitlenir (Kazama & Wilson 2008); FlyWire bireyindeki sabit sol/sağ anatomik farka da tam uyum sağlandığı varsayılır.
   * Bu farkın beyinde nasıl hareket komutuna dönüştüğünü gösteren devre (LAL, inen nöronlar) modelde yoktur.
-* **Koku profilleri:** Hangi kokunun hangi glomerülü uyardığı literatürden basitleştirilerek tanımlanmıştır.
+* **Koku profilleri:** Reseptör yanıtları DoOR'un ölçülmüş verilerinden gelir. Varsayım olan kısımlar şunlar:
+  * Her meyvenin hangi bileşiklerden oluştuğu ve bunların göreli oranları literatürden basitleştirilmiştir.
+  * Karışımın etkisi, bileşik yanıtlarının toplamı olarak alınır.
+  * Ölçümlerdeki inhibitör (negatif) yanıtlar kullanılmaz.
 * **Doğuştan değerlik okuma katmanı:** Çekici (DM1, DM2, DM4, VA2, DP1m) ve itici (DA2, V, VP2) glomerül etiketleriyle kalibre edilir. Temsil PN→üçüncü düzey bağlantılarından gelir.
-* **Öğrenme kuralı:** Dopamin, aktif KC→MBON sinapslarını zayıflatır (Hige ve ark. 2015). Ödül öğrenmesi cezadan daha zayıf tutulmuştur.
+* **Öğrenme kuralı:** Dopamin, aktif KC→MBON sinapslarını zayıflatır (Hige ve ark. 2015). Yalnızca kokunun en güçlü uyardığı KC'ler öğrenir. Ödül ve ceza eşit güçtedir.
+* **APL:** KC'lerle APL arasındaki geri besleme döngüsü birkaç yinelemede dengeye oturur (Lin ve ark. 2014). Kenyon hücrelerinin orta ve yüksek yoğunlukta ~%7-11'i aktiftir.
 * **Görme:** LC nöronlarının retinotopik konumu bu veride yoktur; her gözün LC'lerinin alıcı alanları o gözün görüş alanına eşit dağıtılır.
 * **Beden:** Bacak ve kanat kontrolü (VNC) modelde yoktur. Beyinden çıkan sinyaller basit bir uçuş modeline çevrilir. Sinek bir meyveye ancak o meyvenin kendi kokusu çekiciyse konar.
 * **Ortamlar:** Gece ve sıcağın etkileri niteliksel olarak literatüre dayanır; sayısal değerler oyun için ayarlanmıştır.
@@ -79,16 +99,17 @@ Tek bir yüzde bilimsel olarak anlamlı değil; boyut boyut durum:
 | Boyut | Durum |
 |---|---|
 | **Kullanılan devrelerin bağlantıları** | Gerçek veri: FlyWire'daki sinaps sayıları ve nörotransmitter işaretleri |
+| **Koku girdisi** | Gerçek veri: her meyve, gerçek uçucu bileşiklerin karışımı; bileşiklerin reseptörlere etkisi DoOR'un ölçümlerinden. Karışım oranları basitleştirilmiş. |
+| **Sol/sağ ayrımı** | Ölçülmüş fizyolojik veri (Gaudry ve ark. 2013) |
 | **Beyin kapsamı** | Tüm beynin **%9,5**'i (13.183 / 138.639 nöron), sinapslarının **%5,2**'si (2,8 / 54,5 milyon). İlk hemibrain sürümünde bu oranlar %2,5 ve %1,6 idi. |
 | **Davranışlar** | Koku izleme, doğuştan kaçınma, ceza ile öğrenme, Giant Fiber kaçışı, sıcaktan kaçma, gece görmesi: **nitel olarak** literatürle uyumlu. Sayısal karşılaştırma (milisaniye, öğrenme eğrisi) henüz yapılmadı. |
 | **Nöron dinamiği** | Basit (ateşleme oranı); spike, nöromodülasyon ve kısa süreli sinaps plastisitesi yok |
 | **Beden** | Basit uçuş modeli |
 
 Gerçekçiliği artırmak için sıradaki adımlar:
-1. Koku profillerini ölçülmüş verilerle değiştirmek (DoOR veritabanı).
+1. Deneylerle sayısal karşılaştırma (öğrenme eğrisi, kaçış mesafesi, koku tercihleri).
 2. Spike'lı model (Shiu ve ark. 2024).
-3. Deneylerle sayısal karşılaştırma.
-4. Fizik tabanlı beden (NeuroMechFly).
+3. Fizik tabanlı beden (NeuroMechFly).
 
 ## Testler: beyin gerçekten bir şey yapıyor mu?
 
@@ -99,7 +120,7 @@ node --test tests/*.test.mjs
 20 test hem devreleri hem davranışı doğrular. Örnekler:
 * **Yiyecek arama:** Sinek 8 birim uzaktaki muzu yalnızca koku izleyerek bulur (12 denemede ≥ 11).
 * **Çürük meyve:** Yakınında çürük meyve olsa da ona hiç konmaz.
-* **Öğrenme:** Etrafta yalnızca zehirli mersin varken birkaç lokmadan sonra yemeyi bırakır. Muz ödülleri bu öğrenmeyi bozmaz.
+* **Öğrenme:** Etrafta yalnızca zehirli mersin varken birkaç lokmadan sonra yemeyi bırakır. Ceza mersini benzer meyvelerden en az 1,5 kat fazla etkiler (kısmi genelleme); muz ödülle eşleşince yeniden çekici olur, mersin ise düşük kalır.
 * **Lezyon deneyi:** Giant Fiber kesilince terlik isabetleri belirgin şekilde artar.
 * **Gece:** Giant Fiber daha geç ateşler ve isabetler artar, ama koku ile yiyecek bulma bozulmaz.
 * **Sıcak:** Sinek kızgın taşlara yaklaşmaz (VP2 lezyonunda yaklaşır). Meyveler çürür; sinek iyi meyvelerin arasındaki çürüğe konmaz.
@@ -117,7 +138,15 @@ curl -L -o neuron_annotations.tsv https://raw.githubusercontent.com/flyconnectom
 cd ../..
 python prepare/fetch_flywire.py                               # → docs/data/brain.json
 
-# 2) Mini beyin panelinin bölge şekilleri (hemibrain, neuPrint token gerekir)
+# 2) DoOR koku-reseptör verisi (~465 KB, prepare/raw/door/)
+mkdir -p prepare/raw/door && cd prepare/raw/door
+for f in door_response_matrix.csv door_mappings.csv odor.csv; do
+  curl -LO https://raw.githubusercontent.com/ropensci/DoOR.data/master/data/$f
+done
+cd ../../..
+python prepare/fetch_door.py                                  # → docs/data/odors.json
+
+# 3) Mini beyin panelinin bölge şekilleri (hemibrain, neuPrint token gerekir)
 echo "NEUPRINT_APPLICATION_CREDENTIALS=token_buraya" > .env   # neuprint.janelia.org → Account → Auth Token
 python prepare/fetch_regions.py                               # → docs/data/regions.json
 ```
@@ -136,6 +165,7 @@ python -m http.server 8000 --directory docs                   # → http://local
 | `docs/js/world.js` | Dünya: sineğin bedeni, koku alanı, gözün gördükleri, meyveler, terlikler |
 | `docs/js/game.js` | Three.js 3D sahne, beyin paneli, kullanıcı etkileşimi |
 | `prepare/fetch_flywire.py` | FlyWire tam beyin verisinden devreleri çıkarır |
+| `prepare/fetch_door.py` | DoOR'dan meyve kokularının glomerül profillerini üretir |
 | `prepare/fetch_regions.py` | Mini beyin paneli için hemibrain bölge yüzeyleri |
 | `tests/` | Devre ve davranış testleri |
 
@@ -145,7 +175,7 @@ python -m http.server 8000 --directory docs                   # → http://local
 
 ## Veri kaynağı ve kaynaklar
 
-Beyin modelinin devreleri [FlyWire](https://flywire.ai) tam beyin connectome'undan (v783) alınmıştır. FlyWire verisi [**CC BY-NC 4.0**](https://creativecommons.org/licenses/by-nc/4.0/) lisanslıdır (ticari olmayan kullanım, atıf zorunlu; [atıf kılavuzu](https://flywire.ai/guidelines)). Mini beyin panelindeki bölge şekilleri ve projenin ilk sürümü [Janelia FlyEM Hemibrain](https://www.janelia.org/project-team/flyem/hemibrain) verisini kullanır.
+Beyin modelinin devreleri [FlyWire](https://flywire.ai) tam beyin connectome'undan (v783) alınmıştır. FlyWire verisi [**CC BY-NC 4.0**](https://creativecommons.org/licenses/by-nc/4.0/) lisanslıdır (ticari olmayan kullanım, atıf zorunlu; [atıf kılavuzu](https://flywire.ai/guidelines)). Koku profilleri (`docs/data/odors.json`) [DoOR 2.0](https://github.com/ropensci/DoOR.data) verisinden türetilmiştir ve [**CC BY-SA 4.0**](https://creativecommons.org/licenses/by-sa/4.0/) lisanslıdır. Mini beyin panelindeki bölge şekilleri ve projenin ilk sürümü [Janelia FlyEM Hemibrain](https://www.janelia.org/project-team/flyem/hemibrain) verisini kullanır.
 
 * Dorkenwald ve ark. (2024). *Neuronal wiring diagram of an adult brain.* Nature 634.
 * Schlegel ve ark. (2024). *Whole-brain annotation and multi-connectome cell typing of Drosophila.* Nature 634.
@@ -154,6 +184,10 @@ Beyin modelinin devreleri [FlyWire](https://flywire.ai) tam beyin connectome'und
 * Gaudry ve ark. (2013). *Asymmetric neurotransmitter release enables rapid odour lateralization in Drosophila.* Nature 493.
 * Kazama & Wilson (2008). *Homeostatic matching and nonlinear amplification at identified central synapses.* Neuron 58(3).
 * Olsen & Wilson (2008). *Lateral presynaptic inhibition mediates gain control in an olfactory circuit.* Nature 452.
+* Münch & Galizia (2016). *DoOR 2.0 — Comprehensive mapping of Drosophila melanogaster odorant responses.* Scientific Reports 6:21841.
+* Stensmyr ve ark. (2012). *A conserved dedicated olfactory circuit for detecting harmful microbes in Drosophila.* Cell 151(6).
+* Lin ve ark. (2014). *Sparse, decorrelated odor coding in the mushroom body enhances learned odor discrimination.* Nature Neuroscience 17.
+* Honegger ve ark. (2011). *Cellular-resolution population imaging reveals robust sparse coding in the Drosophila mushroom body.* Journal of Neuroscience 31(33).
 
 * Scheffer ve ark. (2020). *A connectome and analysis of the adult Drosophila central brain.* eLife 9:e57443.
 * Li ve ark. (2020). *The connectome of the adult Drosophila mushroom body provides insights into function.* eLife 9:e62576.
