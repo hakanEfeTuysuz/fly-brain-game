@@ -92,6 +92,7 @@ test('Sıcak: sinek kızgın taşa yaklaşmaz; VP2 girdisi kesilince üstüne u�
 
 test('Sıcak: meyveler çürür, kokuları geosmine döner', () => {
   const w = make('sicak', 3);
+  Object.assign(w.fly, { mode: 'stunned', timer: 1e9 });   // sinek yerinde kalsın, meyveyi yemesin
   const fr = w.addFruit('muz', 15, 0);
   let rotted = false;
   for (let t = 0; t < 120 && !rotted; t += DT) rotted = w.step(DT).some((e) => e.type === 'rot' && e.fruit === fr);

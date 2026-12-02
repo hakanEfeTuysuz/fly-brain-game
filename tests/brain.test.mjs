@@ -41,14 +41,25 @@ test('Kenyon hücreleri meyve kokularını seyrek kodlar (%2–15), konsantrasyo
   }
 });
 
-test('Çürük meyve (geosmin + CO2) Mushroom Body\'yi az, Lateral Horn\'u güçlü uyarır', () => {
-  // DA2 ve V glomerüllerinin PN'leri MB'ye zayıf bağlanır: doğuştan "tehlike hattı" (connectome'dan)
-  const b = fresh();
-  const rotten = b.smell({ curuk: 0.5 });
-  const fruit = b.smell({ muz: 0.5 });
-  assert.ok(rotten.kcFraction < 0.5 * fruit.kcFraction,
-    `çürük KC ${rotten.kcFraction.toFixed(3)} / muz KC ${fruit.kcFraction.toFixed(3)}`);
-  assert.ok(Math.abs(rotten.lh) > 0.5, 'Lateral Horn tepkisi güçlü olmalı');
+test('Connectome: tehlike glomerülleri (geosmin DA2, CO2 V, sıcak VP2) Mushroom Body\'yi büyük ölçüde atlar', () => {
+  // PN çıktısının MB'ye (KC) giden payı, Lateral Horn tarafına göre: tehlike hatları "doğuştan" yol
+  const dec = (b64, T) => { const b = Buffer.from(b64, 'base64'); return new T(b.buffer, b.byteOffset, b.length / T.BYTES_PER_ELEMENT); };
+  const share = {};
+  for (const [k, tgt] of [['pn_kc', 'kc'], ['pn_lh', 'lh']]) {
+    const pre = dec(data.mats[k].pre, Uint32Array);
+    const w = dec(data.mats[k].w, Int16Array);
+    for (let e = 0; e < pre.length; e++) {
+      const g = data.pn_glom[pre[e]];
+      if (!g || data.groups.pn.type[pre[e]].startsWith('M_')) continue;
+      (share[g] ??= { kc: 0, lh: 0 })[tgt] += Math.abs(w[e]);
+    }
+  }
+  const mb = (g) => share[g].kc / (share[g].kc + share[g].lh);
+  const danger = Math.max(...['DA2', 'V', 'VP2'].map(mb));
+  const fruit = Math.min(...['DM1', 'DM2', 'DM4', 'VA2'].map(mb));
+  assert.ok(danger < 0.3 && fruit > 0.4, `tehlike en fazla %${(100 * danger).toFixed(0)}, meyve en az %${(100 * fruit).toFixed(0)}`);
+  // Davranış düzeyinde de: çürük meyvenin değerliği Lateral Horn'dan güçlü itici gelir
+  assert.ok(fresh().smell({ curuk: 0.5 }).lh < -0.5);
 });
 
 test('Yönelme: meyve kokusu hangi antende güçlüyse o yana, çürük kokudan ters yana döner', () => {

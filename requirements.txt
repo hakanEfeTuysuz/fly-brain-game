@@ -1,5 +1,6 @@
 neuprint-python
 pandas
 numpy
+pyarrow
 python-dotenv
 flybrains

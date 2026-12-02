@@ -1,43 +1,48 @@
-// Meyve sineği beyin modeli — hemibrain connectome'undan kurulan devreler.
+// Meyve sineği beyin modeli — FlyWire tam beyin connectome'undan (v783) kurulan devreler.
 //
 // Bu dosya hem tarayıcıda (oyun) hem Node'da (tests/) aynen çalışır; DOM kullanmaz.
 //
-// Devreler (ağırlıklar = gerçek sinaps sayıları, docs/data/brain.json):
-//   Koku    : glomerül → uniglomerüler PN → Lateral Horn nöronları   (doğuştan değerlik)
-//             PN → Kenyon hücreleri (+APL geri besleme inhibisyonu) → MBON (öğrenilmiş değerlik)
-//   Görme   : büyüyen nesne → LC4 / LPLC2 → Giant Fiber ve diğer inen nöronlar (kaçış)
-//   Öğrenme : dopamin (ödül = PAM bölmeleri, ceza = PPL1 bölmeleri) aktif KC→MBON
-//             sinapslarını zayıflatır (Hige ve ark. 2015; Aso ve ark. 2014).
+// İki yarıküre, gerçek nöronlar, gerçek sinaps sayıları ve nörotransmitterden gelen işaretler
+// (+ asetilkolin, − GABA/glutamat) — docs/data/brain.json, prepare/fetch_flywire.py:
 //
-// Modelin varsayımları (connectome'da olmayan kısımlar) README'de açıklanmıştır.
+//   Koku   : antendeki koku reseptörleri (ORN, sol/sağ) ⇄ Antennal Lobe yerel nöronları (LN)
+//            ⇄ projeksiyon nöronları (PN)   — tekrarlayan (recurrent) Antennal Lobe devresi
+//            PN → üçüncü düzey nöronlar (Lateral Horn ağırlıklı)        → doğuştan değerlik
+//            PN → Kenyon hücreleri (+APL geri besleme inhibisyonu) → MBON → öğrenilmiş değerlik
+//   Sıcak  : antendeki sıcak reseptörleri (TRN_VP2) → aynı Antennal Lobe devresi
+//   Görme  : büyüyen nesne → LC4 / LPLC2 (her göz kendi yarıküresinde) → Giant Fiber (DNp01)
+//            ve diğer inen nöronlar → kaçış
+//   Öğrenme: dopamin (ödül = PAM, ceza = PPL1) aktif KC→MBON sinapslarını zayıflatır
+//            (Hige ve ark. 2015; Aso ve ark. 2014).
+//
+// Sol/sağ yön farkı, ORN'lerin kendi tarafındaki PN'lere daha güçlü bağlanmasından doğar
+// (FlyWire'da sinapsların %63'ü; Gaudry ve ark. 2013). Modelin varsayımları README'dedir.
 
 // ---------------------------------------------------------------------------
-// Kokular: her kokunun glomerül aktivasyon profili (0–1).
+// Kokular: her kokunun glomerül (koku reseptörü tipi) aktivasyon profili (0–1).
 // Literatürden basitleştirilmiştir: meyve esterleri ve sirke DM1/DM2/DM4/VA2/DP1m'yi,
-// geosmin (çürüme / küf) DA2'yi, CO2 V glomerülünü uyarır.
-// Her meyveye ayrıca ayırt edici birkaç glomerül eklenmiştir (Mushroom Body'nin
-// meyveleri birbirinden ayırabilmesi için).
+// geosmin (çürüme / küf) DA2'yi, CO2 V glomerülünü uyarır. Her meyveye ayırt edici birkaç
+// glomerül eklenmiştir (Mushroom Body'nin meyveleri birbirinden ayırabilmesi için).
 // ---------------------------------------------------------------------------
 export const ODORS = {
   muz:    { DM1: 0.9, DM3: 0.7, VM3: 0.5, DL2d: 0.4, DM4: 0.3 },
   elma:   { DM2: 0.9, VA5: 0.6, DC3: 0.5, DM4: 0.4, DM1: 0.3 },
-  cilek:  { DM4: 0.8, VC3l: 0.6, DM1: 0.4, DL1: 0.4, VA2: 0.3 },
+  cilek:  { DM4: 0.8, VC3: 0.6, DM1: 0.4, DL1: 0.4, VA2: 0.3 },
   mersin: { DC1: 0.7, DM2: 0.6, VM7d: 0.6, VA2: 0.5, DM5: 0.4 },   // zehirli ama güzel kokar
   curuk:  { DA2: 1.0, V: 0.7, DM2: 0.1 },                         // geosmin + CO2 (küf, fermantasyon)
 };
 
 // Doğuştan çekici / itici glomerüller (davranış deneylerinden; Semmelhack & Wang 2009,
-// Suh ve ark. 2004, Stensmyr ve ark. 2012). VP2: antendeki sıcak algılayıcı hücrelerin
-// glomerülü; sinekler zararlı sıcaktan kaçar (Gallio ve ark. 2011, Frank ve ark. 2017).
-// Lateral Horn okuma katmanı bunlarla kalibre edilir.
+// Suh ve ark. 2004, Stensmyr ve ark. 2012). VP2: antendeki sıcak algılayıcıların glomerülü;
+// sinekler zararlı sıcaktan kaçar (Gallio ve ark. 2011, Frank ve ark. 2017).
+// Üçüncü düzey nöronlardan değerliği okuyan katman bunlarla kalibre edilir.
 export const INNATE_LABELS = {
   attractive: ['DM1', 'DM2', 'DM4', 'VA2', 'DP1m'],
   aversive: ['DA2', 'V', 'VP2'],
 };
 
-// Ortamlar: beynin ve bedenin dış koşullara bağlı parametreleri.
-// Gece: az ışıkta fotoreseptör sinyali zayıf ve gürültülüdür; görsel sistem daha uzun
-// süre biriktirir (Juusola & Hardie 2001). Koku etkilenmez.
+// Ortamlar: gece az ışıkta fotoreseptör sinyali zayıf ve gürültülüdür, görsel sistem daha
+// uzun süre biriktirir (Juusola & Hardie 2001). Koku etkilenmez.
 export const ENVIRONMENTS = {
   gunduz: { lcGain: 1.0, lcNoise: 0.0, lcTau: 0.0 },
   gece:   { lcGain: 0.6, lcNoise: 0.1, lcTau: 0.1 },
@@ -45,36 +50,52 @@ export const ENVIRONMENTS = {
 };
 
 const DEFAULTS = {
-  pnFloor: 0.003,      // PN'nin hissettiği en zayıf koku (log kodlamanın alt ucu)
-  pnRef: 1.5,          // log kodlamanın üst ucu (bu konsantrasyonda PN ≈ 1)
-  pnInhib: 0.15,       // yerel nöronlar (LN) ile bölücü normalizasyon gücü
-  odorTurnGain: 6.0,   // iki anten arasındaki değerlik farkı → dönüş komutu
-  kcTheta: 0.16,       // KC eşiği (normalize girdi) → ~%5–8 KC aktif
-  aplGain: 3.0,        // APL geri besleme inhibisyonu (seyreklik, konsantrasyondan bağımsız)
-  lhnTheta: 0.03,
-  mbGain: 90,          // öğrenilmiş değerliğin ölçeği (1–2 ceza doğuştan çekimi yener)
+  // Antennal Lobe
+  ornFloor: 0.003,     // reseptörün hissettiği en zayıf uyarı (log kodlamanın alt ucu)
+  ornRef: 1.5,         // log kodlamanın üst ucu (bu uyarıda ORN ≈ 1)
+  // Kazançlar. İşaretler veriden gelir; yerel nöronların (LN) baskılayıcı (GABA/glutamat)
+  // sinapsları uyarıcı (kolinerjik eLN) sinapslarından daha etkili kabul edilir
+  // (Olsen & Wilson 2008: yanal inhibisyon yanal uyarıdan baskındır).
+  gOP: 2.5,            // ORN → PN
+  gLPe: 0.3, gLPi: 2.0,   // LN → PN (uyarıcı / baskılayıcı sinapslar)
+  gPP: 0.2,            // PN → PN
+  gOL: 2.0,            // ORN → LN
+  gPL: 0.8,            // PN → LN
+  gLLe: 0.3, gLLi: 1.0,   // LN → LN
+  gLOe: 0.2, gLOi: 0.6,   // LN → ORN akson ucu (presinaptik)
+  pnTheta: 0.05,       // PN eşiği
+  alAlpha: 0.5,        // her yinelemede hedefe yaklaşma oranı
+  alIters: 3,          // oyun adımı başına Antennal Lobe yinelemesi
+  settleIters: 14,     // tek seferlik değerlendirme (tercih, kalibrasyon) için
+  latGain: 400,        // iki Antennal Lobe arasındaki (eşitlenmiş) PN farkı → dönüş komutu
+  // Mushroom Body
+  kcTheta: 0.16,
+  aplGain: 3.0,
+  mbGain: 90,          // öğrenilmiş değerliğin ölçeği
+  mbMax: 3.5,
+  learnRate: 0.5,
+  rewardScale: 0.35,
+  eligThreshold: 0.5,
+  minWeight: 0.1,
+  recovery: 0.00002,
+  traceTau: 1.5,
+  // Lateral Horn (üçüncü düzey)
+  lhTheta: 0.03,
   lhGain: 1.0,
-  learnRate: 0.5,      // dopamin başına KC→MBON depresyonu
-  rewardScale: 0.35,   // ödül öğrenmesinin cezaya göre gücü
-  eligThreshold: 0.5,  // en aktif KC'nin bu oranından zayıf olanlar öğrenmeye katılmaz
-  mbMax: 3.5,          // öğrenilmiş değerliğin üst sınırı
-  minWeight: 0.1,      // ağırlık, başlangıç değerinin bu oranının altına inmez
-  recovery: 0.00002,   // unutma: tick başına başlangıç değerine geri dönüş
-  traceTau: 1.5,       // KC uygunluk izi (s)
-  rfWidth: 50,         // LC alıcı alan genişliği (derece)
-  lcScale: 2.5,        // açısal genişleme hızı (rad/s) ölçeği
-  gfTheta: 0.38,       // Giant Fiber ateşleme eşiği
-  gfRefractory: 1.2,   // s
-  lcGain: 1.0,         // görsel kontrast kazancı (gece düşer)
-  lcNoise: 0.0,        // fotoreseptör gürültüsü (gece artar)
-  lcTau: 0.0,          // görsel zaman sabiti, s (gece uzun süre biriktirir)
-  thermoGain: 1.0,     // antendeki sıcak algılayıcılardan VP2'ye giden girdi (lezyon: 0)
+  thermoGain: 1.0,
+  // Görme
+  rfWidth: 50,
+  lcScale: 2.5,
+  gfTheta: 0.38,
+  gfRefractory: 1.2,
+  lcGain: 1.0,
+  lcNoise: 0.0,
+  lcTau: 0.0,
 };
 
-const sum = (a) => a.reduce((s, x) => s + x, 0);
 const relu = (x) => (x > 0 ? x : 0);
+const mean = (a) => { let s = 0; for (let i = 0; i < a.length; i++) s += a[i]; return a.length ? s / a.length : 0; };
 
-// Deterministik sözde rastgele sayı (alıcı alan merkezleri için)
 function mulberry32(seed) {
   return () => {
     seed |= 0; seed = (seed + 0x6d2b79f5) | 0;
@@ -84,22 +105,37 @@ function mulberry32(seed) {
   };
 }
 
-// Seyrek matris çarpımı: y[post] += w * x[pre]
-function spmv(m, x, nOut) {
-  const y = new Float32Array(nOut);
-  const { pre, post } = m;
-  const w = m.wf || m.w;
-  for (let e = 0; e < pre.length; e++) y[post[e]] += w[e] * x[pre[e]];
-  return y;
+function decode(b64, Type) {
+  const bin = typeof atob === 'function' ? atob(b64) : Buffer.from(b64, 'base64').toString('binary');
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  return new Type(bytes.buffer);
 }
 
-function inWeights(m, nOut) {
-  const s = new Float32Array(nOut);
-  for (let e = 0; e < m.post.length; e++) s[m.post[e]] += m.w[e];
-  return s;
+/** Seyrek, işaretli bağlantı matrisi; ağırlıklar alıcı nöronun toplam |girdi|sine bölünür. */
+class Sparse {
+  constructor(m, nPost) {
+    this.pre = decode(m.pre, Uint32Array);
+    this.post = decode(m.post, Uint32Array);
+    this.w = Float32Array.from(decode(m.w, Int16Array));
+    this.nPost = nPost;
+    this.abs = new Float32Array(nPost);
+    for (let e = 0; e < this.w.length; e++) this.abs[this.post[e]] += Math.abs(this.w[e]);
+    this.wn = new Float32Array(this.w.length);
+    for (let e = 0; e < this.w.length; e++) this.wn[e] = this.w[e] / this.abs[this.post[e]];
+  }
+
+  /** y += Σ wn * x[pre] ; normalize girdi [-1, 1]. Uyarıcı/baskılayıcı sinapslara ayrı kazanç. */
+  addTo(y, x, gain = 1, gainNeg = gain, weights = this.wn) {
+    const { pre, post } = this;
+    for (let e = 0; e < pre.length; e++) {
+      const w = weights[e];
+      y[post[e]] += (w > 0 ? gain : gainNeg) * w * x[pre[e]];
+    }
+    return y;
+  }
 }
 
-// Küçük yoğun lineer sistem çözümü (Gauss eliminasyonu, kısmi pivotlama)
 function solve(A, b) {
   const n = b.length;
   const M = A.map((row, i) => [...row, b[i]]);
@@ -121,297 +157,380 @@ function solve(A, b) {
   return x;
 }
 
+const SIDES = ['left', 'right'];
+
 export class FlyBrain {
   constructor(data, params = {}) {
     this.p = { ...DEFAULTS, ...params };
     this.d = data;
-    this.glomIndex = Object.fromEntries(data.glomeruli.map((g, i) => [g, i]));
-    this.nG = data.glomeruli.length;
-    this.nPN = data.pn.type.length;
-    this.nKC = data.kc.type.length;
-    this.nMBON = data.mbon.length;
-    this.nLHN = data.lhn.type.length;
-    this.nLC = data.lc.type.length;
-    this.nDN = data.dn.type.length;
+    const G = data.groups;
+    this.n = Object.fromEntries(Object.entries(G).map(([k, g]) => [k, g.type.length]));
+    this.side = Object.fromEntries(Object.entries(G).map(([k, g]) => [k, Int8Array.from(g.side, (s) => (s === 'left' ? 0 : 1))]));
+    const M = (k, post) => new Sparse(data.mats[k], this.n[post]);
+    this.m = {
+      orn_ln: M('orn_ln', 'ln'), orn_pn: M('orn_pn', 'pn'), ln_ln: M('ln_ln', 'ln'),
+      ln_pn: M('ln_pn', 'pn'), ln_orn: M('ln_orn', 'orn'), pn_ln: M('pn_ln', 'ln'), pn_pn: M('pn_pn', 'pn'),
+      pn_kc: M('pn_kc', 'kc'), kc_apl: M('kc_apl', 'apl'), apl_kc: M('apl_kc', 'kc'),
+      kc_mbon: M('kc_mbon', 'mbon'), pn_lh: M('pn_lh', 'lh'), lc_dn: M('lc_dn', 'dn'),
+    };
 
-    this.pnGlom = Int32Array.from(data.pn.glomerulus);
-    this.kcIn = inWeights(data.pn_kc, this.nKC);
-    this.lhnIn = inWeights(data.pn_lhn, this.nLHN);
-    this.dnIn = inWeights(data.lc_dn, this.nDN);
+    // ORN'ler glomerül ve tarafa göre (koku girdisi buradan verilir)
+    this.ornGlom = data.orn_glom;
+    this.glomeruli = [...new Set(this.ornGlom)].sort();
+    this.ornBy = {};   // glomerül -> [solORN'ler, sağORN'ler]
+    this.ornGlom.forEach((g, i) => {
+      (this.ornBy[g] ??= [[], []])[this.side.orn[i]].push(i);
+    });
+    this.thermoPN = data.pn_glom.map((g, i) => (g === 'VP2' ? i : -1)).filter((i) => i >= 0);
 
-    const kcApl = Float32Array.from(data.kc_apl);
-    const aplKc = Float32Array.from(data.apl_kc);
-    this.kcAplW = kcApl.map((w) => w / (sum(kcApl) || 1));
-    const meanAplKc = sum(aplKc) / this.nKC || 1;
-    this.aplKcW = aplKc.map((w) => w / meanAplKc);
-
-    // KC→MBON: öğrenmeyle değişen ağırlıklar (wf) ve başlangıç değerleri (w0)
-    const km = data.kc_mbon;
-    this.kcMbon = { pre: km.pre, post: km.post, w: km.w, wf: Float32Array.from(km.w) };
+    // Mushroom Body: öğrenmeyle değişen KC→MBON ağırlıkları
+    const km = this.m.kc_mbon;
     this.w0 = Float32Array.from(km.w);
-    this.mbonIn = inWeights(km, this.nMBON);
-    this.mbonVal = Float32Array.from(data.mbon.map((m) => m.valence));
-    // Her sinapsın bölmesine dopamin veren sınıf: +1 PAM (ödül), -1 PPL1 (ceza)
-    this.edgeDan = Int8Array.from(km.post.map((j) => {
-      const dan = data.mbon[j].dan;
-      return dan === 'PAM' ? 1 : dan === 'PPL' ? -1 : 0;
-    }));
-    this.nValMbon = this.mbonVal.reduce((s, v) => s + Math.abs(v), 0) || 1;
+    this.wf = Float32Array.from(km.w);
+    this.mbonIn = new Float32Array(this.n.mbon);
+    for (let e = 0; e < km.w.length; e++) this.mbonIn[km.post[e]] += km.w[e];
+    this.mbonVal = Float32Array.from(data.mbon, (m) => m.valence);
+    this.edgeDan = Int8Array.from(km.post, (j) => (data.mbon[j].dan === 'PAM' ? 1 : data.mbon[j].dan === 'PPL' ? -1 : 0));
+    this.nValMbon = [0, 1].map((s) => data.mbon.filter((m, j) => m.valence && this.side.mbon[j] === s).length || 1);
 
-    // Görsel alıcı alanlar: hemibrain'de retinotopi bilgisi olmadığından LC4 / LPLC2
-    // nöronlarının alıcı alan merkezleri sağ gözün görüş alanına eşit dağıtılır
-    // (sol göz aynı devrenin ayna kopyasıdır).
+    // Görme: hemibrain/FlyWire'da LC alıcı alanlarının retinotopik konumu bu veride yok;
+    // her gözün LC4/LPLC2 nöronlarının alıcı alan merkezleri o gözün görüş alanına eşit dağıtılır.
     const rnd = mulberry32(42);
-    this.lcAz = Float32Array.from({ length: this.nLC }, () => -25 + rnd() * 200);
-    this.lcEl = Float32Array.from({ length: this.nLC }, () => -40 + rnd() * 100);
-    this.isLPLC2 = data.lc.type.map((t) => t === 'LPLC2');
-    this.gfIndex = data.dn.type.indexOf('Giant Fiber');
-
-    this.trace = new Float32Array(this.nKC);
-    this.lcState = { L: new Float32Array(this.nLC), R: new Float32Array(this.nLC) };
+    this.lcAz = Float32Array.from({ length: this.n.lc }, () => -25 + rnd() * 200);
+    this.lcEl = Float32Array.from({ length: this.n.lc }, () => -40 + rnd() * 100);
+    this.isLPLC2 = G.lc.type.map((t) => t === 'LPLC2');
+    this.gf = G.dn.type.map((t, j) => (t === 'DNp01' ? j : -1)).filter((j) => j >= 0);
+    this.lcState = new Float32Array(this.n.lc);
     this.noise = mulberry32(7);
-    const vp2 = this.glomIndex.VP2;
-    this.thermoPN = [...this.pnGlom.keys()].filter((i) => this.pnGlom[i] === vp2);
+
+    // Antennal Lobe durumu (adımlar arasında süreklilik)
+    this.al = this.zeroAL();
+    this.alSym = this.zeroAL();   // aynı kokunun iki antene eşit geldiği karşılaştırma durumu
+    this.trace = new Float32Array(this.n.kc);
     this.gfCooldown = 0;
     this.lhReadout = this.fitInnateReadout();
+    this.calibrateSides();
   }
 
-  // --- Koku -----------------------------------------------------------------
+  /**
+   * Homeostatik eşitleme (Kazama & Wilson 2008): her glomerülün sol ve sağ PN'leri, iki antene
+   * eşit uyarı verildiğinde eşit yanıt verecek şekilde ölçeklenir. Böylece tek bir bireyin
+   * beynindeki anatomik sol/sağ farkları (nöron sayısı vb.) yön algısını bozmaz.
+   */
+  calibrateSides() {
+    const types = this.d.groups.pn.type;
+    this.pnUni = this.d.pn_glom.map((g, i) => (g && !types[i].startsWith('M_') && this.ornBy[g] ? g : ''));
+    this.sideGain = {};
+    for (const g of new Set(this.pnUni)) {
+      if (!g || !this.ornBy[g][0].length || !this.ornBy[g][1].length) continue;
+      const st = this.runAL(this.zeroAL(), this.ornStim({ [g]: 0.3 }, { [g]: 0.3 }), this.p.settleIters);
+      const m = this.pnSideMeans(st.pn)[g];
+      if (!m || m[0] <= 0 || m[1] <= 0) continue;
+      const avg = (m[0] + m[1]) / 2;
+      this.sideGain[g] = [avg / m[0], avg / m[1]];
+    }
+  }
 
-  glomVector(mix) {
-    // mix: { kokuAdı: konsantrasyon } veya doğrudan { glomerül: aktivasyon }
-    const g = new Float32Array(this.nG);
-    for (const [name, c] of Object.entries(mix)) {
+  pnSideMeans(pn) {
+    const acc = {};
+    for (let i = 0; i < pn.length; i++) {
+      const g = this.pnUni[i];
+      if (!g) continue;
+      const a = (acc[g] ??= [0, 0, 0, 0]);
+      a[this.side.pn[i]] += pn[i];
+      a[2 + this.side.pn[i]]++;
+    }
+    const out = {};
+    for (const [g, a] of Object.entries(acc)) if (a[2] && a[3]) out[g] = [a[0] / a[2], a[1] / a[3]];
+    return out;
+  }
+
+  /** İki Antennal Lobe arasındaki eşitlenmiş PN farkı: > 0 ise sol taraf daha güçlü uyarılmış. */
+  lateral(pn) {
+    let num = 0;
+    let den = 0;
+    for (const [g, [l, r]] of Object.entries(this.pnSideMeans(pn))) {
+      const k = this.sideGain[g];
+      if (!k) continue;
+      num += l * k[0] - r * k[1];
+      den += l * k[0] + r * k[1];
+    }
+    return den > 1e-6 ? num / den : 0;
+  }
+
+  zeroAL() {
+    return { orn: new Float32Array(this.n.orn), ln: new Float32Array(this.n.ln), pn: new Float32Array(this.n.pn) };
+  }
+
+  // --- Duyusal girdi ------------------------------------------------------------
+
+  /** mix: { kokuAdı: konsantrasyon } veya { glomerül: aktivasyon } → glomerül başına uyarı */
+  glomDrive(mix) {
+    const g = {};
+    for (const [name, c] of Object.entries(mix || {})) {
       const profile = ODORS[name];
       if (profile) {
-        for (const [glom, a] of Object.entries(profile)) {
-          if (glom in this.glomIndex) g[this.glomIndex[glom]] += a * c;
-        }
-      } else if (name in this.glomIndex) {
-        g[this.glomIndex[name]] += name === 'VP2' ? c * this.p.thermoGain : c;
+        for (const [glom, a] of Object.entries(profile)) g[glom] = (g[glom] || 0) + a * c;
+      } else {
+        g[name] = (g[name] || 0) + (name === 'VP2' ? c * this.p.thermoGain : c);
       }
     }
     return g;
   }
 
-  pnRates(g) {
-    // Logaritmik konsantrasyon kodlaması (Weber yasası): iki anten arasındaki oran,
-    // kaynağa uzaklıktan bağımsız olarak korunur. Ardından yerel nöronlarla (LN)
-    // zayıf bölücü normalizasyon (Olsen ve ark. 2010).
-    const { pnFloor, pnRef } = this.p;
-    const norm = Math.log1p(pnRef / pnFloor);
-    const lg = g.map((x) => Math.min(1, Math.log1p(Math.max(x, 0) / pnFloor) / norm));
-    const total = this.p.pnInhib * sum(lg) / 4;
-    const glomRate = lg.map((x) => x / (1 + total));
-    const r = new Float32Array(this.nPN);
-    for (let i = 0; i < this.nPN; i++) r[i] = glomRate[this.pnGlom[i]];
-    return r;
+  /** Sol ve sağ antenin uyarısı → her ORN'nin girdisi (log kodlama, Weber yasası) */
+  ornStim(mixL, mixR) {
+    const stim = new Float32Array(this.n.orn);
+    const norm = Math.log1p(this.p.ornRef / this.p.ornFloor);
+    [mixL, mixR].forEach((mix, s) => {
+      for (const [glom, c] of Object.entries(this.glomDrive(mix))) {
+        const ids = this.ornBy[glom]?.[s];
+        if (!ids || c <= 0) continue;
+        const r = Math.min(1, Math.log1p(c / this.p.ornFloor) / norm);
+        for (const i of ids) stim[i] = r;
+      }
+    });
+    return stim;
   }
 
-  kcRates(pn) {
-    const x = spmv(this.d.pn_kc, pn, this.nKC);
-    for (let k = 0; k < this.nKC; k++) x[k] = this.kcIn[k] ? x[k] / this.kcIn[k] : 0;
-    // APL: KC'lerden toplanır, tüm KC'lere geri inhibisyon olarak döner
-    let apl = 0;
-    for (let k = 0; k < this.nKC; k++) apl += this.kcAplW[k] * relu(x[k] - this.p.kcTheta);
-    apl *= this.nKC / 100;
-    const kc = new Float32Array(this.nKC);
-    for (let k = 0; k < this.nKC; k++) {
-      kc[k] = relu(x[k] - this.p.kcTheta - this.p.aplGain * this.aplKcW[k] * apl * 0.1);
+  /** Antennal Lobe'u verilen yineleme sayısı kadar ilerletir (tekrarlayan ORN ⇄ LN ⇄ PN). */
+  runAL(state, stim, iters) {
+    const { p, m, n } = this;
+    for (let it = 0; it < iters; it++) {
+      // ORN akson uçları: LN'lerden presinaptik inhibisyon
+      const lo = m.ln_orn.addTo(new Float32Array(n.orn), state.ln, p.gLOe, p.gLOi);
+      const lnIn = new Float32Array(n.ln);
+      m.orn_ln.addTo(lnIn, state.orn, p.gOL);
+      m.pn_ln.addTo(lnIn, state.pn, p.gPL);
+      m.ln_ln.addTo(lnIn, state.ln, p.gLLe, p.gLLi);
+      const pnIn = new Float32Array(n.pn);
+      m.orn_pn.addTo(pnIn, state.orn, p.gOP);
+      m.ln_pn.addTo(pnIn, state.ln, p.gLPe, p.gLPi);
+      m.pn_pn.addTo(pnIn, state.pn, p.gPP);
+      const a = p.alAlpha;
+      for (let i = 0; i < n.orn; i++) state.orn[i] += a * (relu(stim[i] * (1 + lo[i])) - state.orn[i]);
+      for (let i = 0; i < n.ln; i++) state.ln[i] += a * (Math.tanh(relu(lnIn[i])) - state.ln[i]);
+      for (let i = 0; i < n.pn; i++) state.pn[i] += a * (Math.tanh(relu(pnIn[i] - p.pnTheta)) - state.pn[i]);
     }
+    return state;
+  }
+
+  // --- Yüksek merkezler -----------------------------------------------------------
+
+  kcRates(pn) {
+    const { m, n, p } = this;
+    const x = m.pn_kc.addTo(new Float32Array(n.kc), pn);
+    // APL (her yarıkürede bir tane): KC'lerden toplanır, KC'lere GABA ile geri döner
+    const pre = Float32Array.from(x, (v) => relu(v - p.kcTheta));
+    const apl = m.kc_apl.addTo(new Float32Array(n.apl), pre);
+    const inh = m.apl_kc.addTo(new Float32Array(n.kc), apl);   // negatif
+    const kc = new Float32Array(n.kc);
+    for (let k = 0; k < n.kc; k++) kc[k] = relu(x[k] - p.kcTheta + p.aplGain * inh[k]);
     return kc;
   }
 
   mbonRates(kc, initial = false) {
-    const m = initial
-      ? spmv({ pre: this.kcMbon.pre, post: this.kcMbon.post, w: this.w0 }, kc, this.nMBON)
-      : spmv(this.kcMbon, kc, this.nMBON);
-    for (let j = 0; j < this.nMBON; j++) m[j] = this.mbonIn[j] ? m[j] / this.mbonIn[j] : 0;
-    return m;
-  }
-
-  lhnRates(pn) {
-    const y = spmv(this.d.pn_lhn, pn, this.nLHN);
-    for (let i = 0; i < this.nLHN; i++) {
-      y[i] = relu((this.lhnIn[i] ? y[i] / this.lhnIn[i] : 0) - this.p.lhnTheta);
-    }
+    const { m, n } = this;
+    const y = new Float32Array(n.mbon);
+    const w = initial ? this.w0 : this.wf;
+    const km = m.kc_mbon;
+    for (let e = 0; e < km.pre.length; e++) y[km.post[e]] += w[e] * kc[km.pre[e]];
+    for (let j = 0; j < n.mbon; j++) y[j] = this.mbonIn[j] ? y[j] / this.mbonIn[j] : 0;
     return y;
   }
 
+  lhRates(pn) {
+    const y = this.m.pn_lh.addTo(new Float32Array(this.n.lh), pn);
+    for (let i = 0; i < y.length; i++) y[i] = relu(y[i] - this.p.lhTheta);
+    return y;
+  }
+
+  /** Antennal Lobe durumundan her yarıkürenin değerlendirmesi. */
+  evaluate(state) {
+    const { n, side, p } = this;
+    const pn = state.pn;
+    const lh = this.lhRates(pn);
+    const kc = this.kcRates(pn);
+    const mbon = this.mbonRates(kc);
+    const mbon0 = this.mbonRates(kc, true);
+    const out = [0, 1].map(() => ({ lh: 0, mb: 0 }));
+    for (let i = 0; i < n.lh; i++) out[side.lh[i]].lh += lh[i] * this.lhReadout[i];
+    for (let j = 0; j < n.mbon; j++) out[side.mbon[j]].mb += this.mbonVal[j] * (mbon[j] - mbon0[j]);
+    let kcActive = 0;
+    for (let k = 0; k < n.kc; k++) if (kc[k] > 0) kcActive++;
+    let thermo = 0;
+    for (const i of this.thermoPN) thermo += pn[i];
+    for (const s of [0, 1]) {
+      const o = out[s];
+      o.lh *= p.lhGain;
+      o.mb = p.mbMax * Math.tanh((o.mb * p.mbGain * n.mbon / 2 / this.nValMbon[s]) / p.mbMax);
+      o.valence = o.lh + o.mb;
+    }
+    return {
+      sides: out, kc, lh: (out[0].lh + out[1].lh) / 2, mb: (out[0].mb + out[1].mb) / 2,
+      valence: (out[0].valence + out[1].valence) / 2,
+      intensity: mean(pn), lhActivity: mean(lh), kcFraction: kcActive / n.kc,
+      mbonActivity: mean(mbon), thermo: this.thermoPN.length ? thermo / this.thermoPN.length : 0,
+      lnActivity: mean(state.ln),
+    };
+  }
+
+  /** Bir kokunun iki antene birden verildiğinde beynin değerlendirmesi (durumdan bağımsız). */
+  smell(mix, mixR = mix) {
+    const state = this.runAL(this.zeroAL(), this.ornStim(mix, mixR), this.p.settleIters);
+    return this.evaluate(state);
+  }
+
   fitInnateReadout() {
-    // Tek glomerül uyarımlarına LHN tepkileri → etiketlere ridge regresyon (dual form).
-    // Böylece doğuştan değerlik, PN→LHN bağlantılarının oluşturduğu temsilden okunur.
+    // Tek glomerül uyarımlarına üçüncü düzey nöron tepkileri → etiketlere ridge regresyon
+    // (her yarıküre ayrı). Değerlik, PN→LH bağlantılarının oluşturduğu temsilden okunur.
+    this.lhReadout = new Float32Array(this.n.lh);
     const att = new Set(INNATE_LABELS.attractive);
     const av = new Set(INNATE_LABELS.aversive);
     const X = [];
     const y = [];
-    for (const g of this.d.glomeruli) {
-      for (const c of [0.4, 0.9]) {
-        X.push(this.lhnRates(this.pnRates(this.glomVector({ [g]: c }))));
+    for (const g of this.glomeruli) {
+      for (const c of [0.05, 0.8]) {
+        const st = this.runAL(this.zeroAL(), this.ornStim({ [g]: c }, { [g]: c }), this.p.settleIters);
+        X.push(this.lhRates(st.pn));
         y.push(att.has(g) ? 1 : av.has(g) ? -1 : 0);
       }
     }
-    X.push(new Float32Array(this.nLHN));
+    X.push(new Float32Array(this.n.lh));
     y.push(0);
-    const n = X.length;
-    const dot = (a, b) => { let s = 0; for (let i = 0; i < a.length; i++) s += a[i] * b[i]; return s; };
-    const K = X.map((a) => X.map((b) => dot(a, b)));
-    const lam = 0.05 * (K.reduce((s, row, i) => s + row[i], 0) / n);
-    for (let i = 0; i < n; i++) K[i][i] += lam;
-    const alpha = solve(K, y);
-    const w = new Float32Array(this.nLHN);
-    for (let i = 0; i < n; i++) for (let j = 0; j < this.nLHN; j++) w[j] += alpha[i] * X[i][j];
-    return w;
-  }
-
-  /** Tek bir antenin kokusuna beynin değerlendirmesi. */
-  smell(mix) {
-    const g = mix instanceof Float32Array ? mix : this.glomVector(mix);
-    const pn = this.pnRates(g);
-    const lhn = this.lhnRates(pn);
-    const kc = this.kcRates(pn);
-    const mbon = this.mbonRates(kc);
-    const mbon0 = this.mbonRates(kc, true);
-    let lh = 0;
-    for (let i = 0; i < this.nLHN; i++) lh += lhn[i] * this.lhReadout[i];
-    let mb = 0;
-    for (let j = 0; j < this.nMBON; j++) mb += this.mbonVal[j] * (mbon[j] - mbon0[j]);
-    mb *= this.p.mbGain * this.nMBON / this.nValMbon;
-    mb = this.p.mbMax * Math.tanh(mb / this.p.mbMax);   // öğrenilmiş değerlik sınırlı
-    let kcActive = 0;
-    for (let k = 0; k < this.nKC; k++) if (kc[k] > 0) kcActive++;
-    let thermo = 0;
-    for (const i of this.thermoPN) thermo += pn[i];
-    return {
-      thermo: this.thermoPN.length ? thermo / this.thermoPN.length : 0,
-      lh: lh * this.p.lhGain, mb, valence: lh * this.p.lhGain + mb, kc,
-      intensity: sum(pn) / this.nPN, lhActivity: sum(lhn) / this.nLHN,
-      kcFraction: kcActive / this.nKC, mbonActivity: sum(mbon) / this.nMBON,
-    };
+    for (const s of [0, 1]) {
+      const idx = [];
+      for (let i = 0; i < this.n.lh; i++) if (this.side.lh[i] === s) idx.push(i);
+      const Xs = X.map((r) => Float32Array.from(idx, (i) => r[i]));
+      const dot = (a, b) => { let t = 0; for (let i = 0; i < a.length; i++) t += a[i] * b[i]; return t; };
+      const K = Xs.map((a) => Xs.map((b) => dot(a, b)));
+      const lam = 0.05 * (K.reduce((t, row, i) => t + row[i], 0) / K.length) + 1e-9;
+      for (let i = 0; i < K.length; i++) K[i][i] += lam;
+      const alpha = solve(K, y);
+      for (let r = 0; r < Xs.length; r++) {
+        for (let q = 0; q < idx.length; q++) this.lhReadout[idx[q]] += alpha[r] * Xs[r][q];
+      }
+    }
+    return this.lhReadout;
   }
 
   /**
    * Dopamin: 'reward' (tatlı meyve) veya 'punish' (zehir).
-   * contactOdor verilirse (ör. { mersin: 1 }), sineğin üzerine konduğu meyvenin kokusunun
-   * KC örüntüsü kullanılır: meyvenin üstündeyken lokal koku ve tat o meyveye aittir.
-   * Verilmezse son birkaç saniyenin KC izi kullanılır.
+   * contactOdor verilirse, sineğin üzerine konduğu meyvenin kokusunun KC örüntüsü kullanılır.
    */
   dopamine(kind, strength = 1, contactOdor = null) {
     const cls = kind === 'reward' ? 1 : -1;
-    // Sineklerde ceza hafızası ödülden daha hızlı oluşur; ödül dopamini daha zayıf
     strength *= kind === 'reward' ? this.p.rewardScale : 1;
-    const { wf, pre } = this.kcMbon;
     const trace = contactOdor ? this.smell(contactOdor).kc : this.trace;
     let maxTrace = 0;
-    for (let k = 0; k < this.nKC; k++) maxTrace = Math.max(maxTrace, trace[k]);
+    for (let k = 0; k < trace.length; k++) maxTrace = Math.max(maxTrace, trace[k]);
     if (maxTrace <= 0) return;
+    const { pre } = this.m.kc_mbon;
+    const wf = this.wf;
     for (let e = 0; e < wf.length; e++) {
       if (this.edgeDan[e] !== cls) continue;
-      // Yalnızca baskın kokunun güçlü uyardığı KC'ler öğrenir (arka plan kokuları değil)
       const elig = relu(trace[pre[e]] / maxTrace - this.p.eligThreshold) / (1 - this.p.eligThreshold);
       if (elig <= 0) continue;
-      const floor = this.p.minWeight * this.w0[e];
-      wf[e] = Math.max(floor, wf[e] * (1 - this.p.learnRate * strength * elig));
+      wf[e] = Math.max(this.p.minWeight * this.w0[e], wf[e] * (1 - this.p.learnRate * strength * elig));
     }
   }
 
   forget(dt) {
-    const { wf } = this.kcMbon;
     const k = this.p.recovery * dt * 60;
-    for (let e = 0; e < wf.length; e++) wf[e] += (this.w0[e] - wf[e]) * k;
+    for (let e = 0; e < this.wf.length; e++) this.wf[e] += (this.w0[e] - this.wf[e]) * k;
   }
 
-  /** Mushroom Body'nin şu anki "öğrenilmiş tercihi" (oyun paneli için). */
+  /** Mushroom Body + Lateral Horn'un bir kokuya şu anki tercihi (oyun paneli için). */
   preference(odor, c = 0.8) {
     const s = this.smell({ [odor]: c });
     return { lh: s.lh, mb: s.mb, total: s.valence };
   }
 
-  // --- Görme ----------------------------------------------------------------
+  // --- Görme ------------------------------------------------------------------------
 
   /**
-   * objects: [{ az, el, size, rate }] — tek gözün gördüğü nesneler;
-   * az/el derece (az > 0: gözün dış yanı), size açısal boyut (rad), rate genişleme hızı (rad/s).
+   * visL / visR: her gözün gördüğü nesneler [{ az, el, size, rate }];
+   * az: gözün dış yanına doğru pozitif (derece), size: açısal boyut (rad), rate: genişleme hızı (rad/s).
+   * Sol gözün LC'leri sol yarıkürede, sağ gözünkiler sağ yarıkürededir.
    */
-  /** eye: 'L' | 'R' (zamansal biriktirme durumu için), dt: adım süresi (s). */
-  see(objects, eye = null, dt = 1 / 30) {
-    const lc = new Float32Array(this.nLC);
-    const w2 = 2 * this.p.rfWidth * this.p.rfWidth;
-    for (const o of objects) {
-      if (o.rate <= 0) continue;
-      for (let i = 0; i < this.nLC; i++) {
+  see(visL, visR, dt = 1 / 30) {
+    const { n, p } = this;
+    const drive = new Float32Array(n.lc);
+    const w2 = 2 * p.rfWidth * p.rfWidth;
+    for (let i = 0; i < n.lc; i++) {
+      for (const o of this.side.lc[i] === 0 ? visL : visR) {
+        if (o.rate <= 0) continue;
         const da = o.az - this.lcAz[i];
         const de = o.el - this.lcEl[i];
         const rf = Math.exp(-(da * da + de * de) / w2);
-        // LPLC2 yalnız gerçek "üstüne gelme"ye (büyük boyut) duyarlı; LC4 hıza duyarlı
-        const drive = this.isLPLC2[i]
-          ? (o.rate / this.p.lcScale) * Math.min(1, o.size / 0.35)
-          : o.rate / this.p.lcScale;
-        lc[i] += rf * drive * this.p.lcGain;
+        const d = this.isLPLC2[i] ? (o.rate / p.lcScale) * Math.min(1, o.size / 0.35) : o.rate / p.lcScale;
+        drive[i] += rf * d * p.lcGain;
       }
     }
-    const state = eye ? this.lcState[eye] : null;
-    const k = state && this.p.lcTau > 0 ? Math.min(1, dt / this.p.lcTau) : 1;
-    for (let i = 0; i < this.nLC; i++) {
-      const noisy = this.p.lcNoise ? relu(lc[i] + this.p.lcNoise * (this.noise() * 2 - 1)) : lc[i];
-      const r = Math.tanh(noisy);
-      if (state) { state[i] += (r - state[i]) * k; lc[i] = state[i]; } else lc[i] = r;
+    const k = p.lcTau > 0 ? Math.min(1, dt / p.lcTau) : 1;
+    const lc = this.lcState;
+    for (let i = 0; i < n.lc; i++) {
+      const noisy = p.lcNoise ? relu(drive[i] + p.lcNoise * (this.noise() * 2 - 1)) : drive[i];
+      lc[i] += (Math.tanh(noisy) - lc[i]) * k;
     }
-    const dn = spmv(this.d.lc_dn, lc, this.nDN);
-    for (let j = 0; j < this.nDN; j++) dn[j] = this.dnIn[j] ? dn[j] / this.dnIn[j] : 0;
-    let evade = 0;
-    let n = 0;
-    for (let j = 0; j < this.nDN; j++) if (j !== this.gfIndex) { evade += dn[j]; n++; }
-    return { lc, dn, gf: this.gfIndex >= 0 ? dn[this.gfIndex] : 0, evade: n ? evade / n : 0,
-             lcActivity: sum(lc) / this.nLC };
+    const dn = this.m.lc_dn.addTo(new Float32Array(n.dn), lc);
+    const sideAct = [0, 1].map((s) => {
+      let a = 0, c = 0;
+      for (let i = 0; i < n.lc; i++) if (this.side.lc[i] === s) { a += lc[i]; c++; }
+      return c ? a / c : 0;
+    });
+    const evade = [0, 0];
+    const cnt = [0, 0];
+    let gf = 0;
+    for (let j = 0; j < n.dn; j++) {
+      if (this.gf.includes(j)) { gf = Math.max(gf, dn[j]); continue; }
+      evade[this.side.dn[j]] += relu(dn[j]);
+      cnt[this.side.dn[j]]++;
+    }
+    return { lc, dn, gf, evade: evade.map((v, s) => (cnt[s] ? v / cnt[s] : 0)), sideAct,
+             lcActivity: mean(lc) };
   }
 
-  // --- Tüm beyin: bir zaman adımı ---------------------------------------------
+  // --- Tüm beyin: bir zaman adımı -----------------------------------------------------
 
   /**
-   * sensors: { odorL, odorR: koku karışımları; visL, visR: göz başına nesneler }
+   * sensors: { odorL, odorR: koku/sıcaklık karışımları; visL, visR: göz başına nesneler }
    * Dönüş: motor komutları (turn > 0 = sola dön) ve panel için aktiviteler.
    */
   step(dt, sensors) {
-    const L = this.smell(sensors.odorL);
-    const R = this.smell(sensors.odorR);
-    const tau = this.p.traceTau;
-    for (let k = 0; k < this.nKC; k++) {
-      const a = Math.max(L.kc[k], R.kc[k]);
-      this.trace[k] += (a - this.trace[k]) * Math.min(1, dt / tau);
+    const p = this.p;
+    this.runAL(this.al, this.ornStim(sensors.odorL, sensors.odorR), p.alIters);
+    const avg = {};
+    for (const mix of [sensors.odorL, sensors.odorR]) {
+      for (const [k, v] of Object.entries(mix || {})) avg[k] = (avg[k] || 0) + v / 2;
     }
+    this.runAL(this.alSym, this.ornStim(avg, avg), p.alIters);
+    const ev = this.evaluate(this.al);
+    for (let k = 0; k < this.n.kc; k++) this.trace[k] += (ev.kc[k] - this.trace[k]) * Math.min(1, dt / p.traceTau);
     this.forget(dt);
 
-    const eyeL = this.see(sensors.visL || [], 'L', dt);
-    const eyeR = this.see(sensors.visR || [], 'R', dt);
+    const eye = this.see(sensors.visL || [], sensors.visR || [], dt);
     this.gfCooldown = Math.max(0, this.gfCooldown - dt);
     let escape = 0;
-    const gf = Math.max(eyeL.gf, eyeR.gf);
-    if (gf > this.p.gfTheta && this.gfCooldown === 0) {
-      escape = eyeR.gf >= eyeL.gf ? 1 : -1;   // +1: sağdan tehdit → sola kaç
-      this.gfCooldown = this.p.gfRefractory;
+    if (eye.gf > p.gfTheta && this.gfCooldown === 0) {
+      escape = eye.sideAct[1] >= eye.sideAct[0] ? 1 : -1;   // +1: sağdan tehdit → sola kaç
+      this.gfCooldown = p.gfRefractory;
     }
 
-    const vL = L.valence;
-    const vR = R.valence;
-    // Çekici koku: güçlü olan yana dön; itici koku: ters yana (vL - vR işareti bunu verir)
-    const odorTurn = Math.max(-1, Math.min(1, this.p.odorTurnGain * (vL - vR)));
-    const evadeTurn = eyeR.evade - eyeL.evade;   // sağdaki tehditten sola dön
-    const valence = (vL + vR) / 2;
+    // Yön: hangi anten daha güçlü uyarılmış (iki AL'nin farkı) × koku iyi mi kötü mü (değerlik).
+    // Sabit anatomik sol/sağ farkı, aynı kokunun iki antene eşit geldiği durumla karşılaştırılarak
+    // çıkarılır (statik asimetriye tam duyusal adaptasyon varsayımı).
+    const lat = this.lateral(this.al.pn) - this.lateral(this.alSym.pn);
+    const odorTurn = Math.max(-1, Math.min(1, p.latGain * lat * Math.tanh(2 * ev.valence)));
+    const evadeTurn = eye.evade[1] - eye.evade[0];   // sağdaki tehditten sola dön
     return {
       turn: odorTurn + 2.5 * evadeTurn,
-      drive: valence,
+      drive: ev.valence,
       escape,
       panel: {
-        AL: (L.intensity + R.intensity) / 2,
-        LH: (L.lhActivity + R.lhActivity) / 2,
-        MB: (L.kcFraction + R.kcFraction) / 2,
-        LO: (eyeL.lcActivity + eyeR.lcActivity) / 2,
-        GF: gf,
-        lh: (L.lh + R.lh) / 2,
-        mb: (L.mb + R.mb) / 2,
-        evade: (eyeL.evade + eyeR.evade) / 2,
-        TH: (L.thermo + R.thermo) / 2,
+        AL: ev.intensity, LH: ev.lhActivity, MB: ev.kcFraction, LO: eye.lcActivity,
+        GF: eye.gf, lh: ev.lh, mb: ev.mb, evade: (eye.evade[0] + eye.evade[1]) / 2,
+        TH: ev.thermo, LN: ev.lnActivity,
       },
     };
   }
