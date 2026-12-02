@@ -79,7 +79,7 @@ const DEFAULTS = {
   alIters: 3,          // oyun adımı başına Antennal Lobe yinelemesi
   settleIters: 14,     // tek seferlik değerlendirme (tercih, kalibrasyon) için
   latGain: 600,        // iki Antennal Lobe arasındaki (eşitlenmiş) PN farkı → dönüş komutu
-  valGate: 8,          // değerliğin işareti yönü belirler; zayıf ama net değerlik de yeterli
+  valGate: 3,          // dönüş gücü değerliğin büyüklüğüyle ölçeklenir (zayıf koku → hafif dönüş)
   // Mushroom Body
   kcTheta: 0.15,       // KC eşiği → orta/yüksek yoğunlukta ~%7–11 KC aktif
   aplGain: 40,         // APL geri beslemesi (dengeye oturan döngü; gerçek profiller geniş)

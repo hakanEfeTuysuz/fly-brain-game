@@ -89,7 +89,9 @@ Meyvelerin kokuları gerçek uçucu bileşiklerin karışımıdır. Her bileşi�
 * **Öğrenme kuralı:** Dopamin, aktif KC→MBON sinapslarını zayıflatır (Hige ve ark. 2015). Yalnızca kokunun en güçlü uyardığı KC'ler öğrenir. Ödül ve ceza eşit güçtedir.
 * **APL:** KC'lerle APL arasındaki geri besleme döngüsü birkaç yinelemede dengeye oturur (Lin ve ark. 2014). Kenyon hücrelerinin orta ve yüksek yoğunlukta ~%7-11'i aktiftir.
 * **Görme:** LC nöronlarının retinotopik konumu bu veride yoktur; her gözün LC'lerinin alıcı alanları o gözün görüş alanına eşit dağıtılır.
-* **Beden:** Bacak ve kanat kontrolü (VNC) modelde yoktur. Beyinden çıkan sinyaller basit bir uçuş modeline çevrilir. Sinek bir meyveye ancak o meyvenin kendi kokusu çekiciyse konar.
+* **Beden:** Bacak ve kanat kontrolü (VNC) modelde yoktur. Beyinden çıkan sinyaller basit bir uçuş modeline çevrilir. Görme ile yönlendirilen iki davranış da modelde olmadığı için bedenin kuralı olarak eklenmiştir:
+  * **Son yaklaşma:** Beyin bir meyvenin kokusunu çekici buluyorsa, sinek ona 1,8 birim yaklaşınca yavaşlar ve meyveyi görerek konar. Sinek bir meyveye ancak o meyvenin kendi kokusu çekiciyse konar.
+  * **Engelden kaçınma:** Arena kenarı (çalılar) fiziksel bir sınırdır. Sinek kenara yaklaştıkça duvardan kaçınma beyin komutunun önüne geçer, sınıra değerse seker. Kaçış sıçramaları da içeri yansıtılır.
 * **Ortamlar:** Gece ve sıcağın etkileri niteliksel olarak literatüre dayanır; sayısal değerler oyun için ayarlanmıştır.
 
 ## 📏 Ne kadar gerçek?
@@ -117,13 +119,16 @@ Gerçekçiliği artırmak için sıradaki adımlar:
 node --test tests/*.test.mjs
 ```
 
-20 test hem devreleri hem davranışı doğrular. Örnekler:
+25 test hem devreleri hem davranışı doğrular. Oyunun otomatik modunu birebir çalıştıran uzun testler de dahildir (`tests/game.test.mjs`). Örnekler:
 * **Yiyecek arama:** Sinek 8 birim uzaktaki muzu yalnızca koku izleyerek bulur (12 denemede ≥ 11).
 * **Çürük meyve:** Yakınında çürük meyve olsa da ona hiç konmaz.
 * **Öğrenme:** Etrafta yalnızca zehirli mersin varken birkaç lokmadan sonra yemeyi bırakır. Ceza mersini benzer meyvelerden en az 1,5 kat fazla etkiler (kısmi genelleme); muz ödülle eşleşince yeniden çekici olur, mersin ise düşük kalır.
 * **Lezyon deneyi:** Giant Fiber kesilince terlik isabetleri belirgin şekilde artar.
 * **Gece:** Giant Fiber daha geç ateşler ve isabetler artar, ama koku ile yiyecek bulma bozulmaz.
 * **Sıcak:** Sinek kızgın taşlara yaklaşmaz (VP2 lezyonunda yaklaşır). Meyveler çürür; sinek iyi meyvelerin arasındaki çürüğe konmaz.
+* **Arena sınırı:** Üç haritada da sinek, kaçış sıçramaları dahil arenanın dışına hiç çıkmaz.
+* **Uzun oyun:** 4 dakikalık otomatik oyunlarda temiz meyve yeme hızı düşmez, zehir/çürük yeme zamanla azalır.
+* **Meyve akışı:** Kötü meyveler birikip iyi meyvelerin yerini almaz. Arenada her zaman en az 5 iyi meyve olur, kötü meyveler en fazla 3 taneyle sınırlıdır ve 90 saniye dokunulmayan meyve kaybolur.
 
 ## Veriyi yeniden üretmek
 

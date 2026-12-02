@@ -26,6 +26,8 @@ $('n-neurons').textContent = nNeurons.toLocaleString('tr-TR');
 $('n-edges').textContent = `${(nSynapses / 1e6).toLocaleString('tr-TR', { maximumFractionDigits: 1 })} milyon`;
 
 let brain = new FlyBrain(brainData);
+// Konsoldan inceleme/test için: __sinek.world().fly, __sinek.brain().preference('muz')
+globalThis.__sinek = { world: () => world, brain: () => brain };
 const BRAIN_DEFAULTS = { ...brain.p };
 let currentMap = new URLSearchParams(location.search).get('harita') in MAPS
   ? new URLSearchParams(location.search).get('harita') : 'gunduz';
@@ -719,10 +721,7 @@ function autoPlay(dt) {
   autoThrowT -= dt;
   if (autoFruitT <= 0) {
     autoFruitT = 1.5;
-    if (world.fruits.length < 8) {
-      const r = Math.random();
-      world.randomFruit(r < 0.6 ? ['muz', 'elma', 'cilek'][(Math.random() * 3) | 0] : r < 0.85 ? 'mersin' : 'curuk');
-    }
+    world.autoFruits(Math.random);
   }
   if (autoThrowT <= 0) {
     autoThrowT = 5 + Math.random() * 5;

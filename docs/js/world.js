@@ -8,8 +8,8 @@ export const FRUITS = {
   muz:    { label: 'Muz',    emoji: '🍌', taste: 'reward', strength: 1.0 },
   elma:   { label: 'Elma',   emoji: '🍎', taste: 'reward', strength: 1.0 },
   cilek:  { label: 'Çilek',  emoji: '🍓', taste: 'reward', strength: 1.0 },
-  mersin: { label: 'Zehirli mersin', emoji: '🫐', taste: 'punish', strength: 1.0 },
-  curuk:  { label: 'Çürük meyve',    emoji: '🤢', taste: 'punish', strength: 1.2 },
+  mersin: { label: 'Zehirli mersin', emoji: '🫐', taste: 'punish', strength: 1.0, dose: 1.0 },
+  curuk:  { label: 'Çürük meyve',    emoji: '🤢', taste: 'punish', strength: 1.2, dose: 1.5 },
 };
 
 // Haritalar: dünyanın ve bedenin ortama bağlı ayarları (beyin tarafı: brain.js ENVIRONMENTS).
@@ -31,7 +31,12 @@ const P = {
   maxTurn: 4.0,
   wander: 1.4,          // koku yokken rastgele arama dönüşleri
   altitude: 1.1,
-  eatRadius: 0.75,
+  eatRadius: 1.0,
+  approachRadius: 1.8,  // bu mesafede çekici meyveye "son yaklaşma" (görerek konma) başlar
+  wallZone: 4,          // arena kenarına bu kadar yaklaşınca duvardan kaçınma devreye girer
+  fruitLifetime: 90,    // otomatik modda dokunulmayan meyve bu kadar saniye sonra kaybolur
+  minGoodFruits: 5,     // otomatik mod: arenada en az bu kadar iyi meyve
+  maxBadFruits: 3,      // otomatik mod: en fazla bu kadar zehirli/çürük meyve
   eatTime: 1.6,
   flyRadius: 0.3,
   obstacleRadius: 0.45,
@@ -114,15 +119,29 @@ export class World {
   }
 
   addFruit(type, x, y) {
-    const f = { id: this.nextId++, type, x, y, eaten: false };
+    const f = { id: this.nextId++, type, x, y, eaten: false, born: this.time };
     this.fruits.push(f);
     return f;
   }
 
   randomFruit(type) {
-    const r = this.p.arena * (0.25 + 0.7 * Math.sqrt(this.rand()));
+    // kenardaki çalıların dibine değil, arenanın içine
+    const r = (this.p.arena - this.p.wallZone) * (0.3 + 0.7 * Math.sqrt(this.rand()));
     const a = this.rand() * Math.PI * 2;
     return this.addFruit(type, r * Math.cos(a), r * Math.sin(a));
+  }
+
+  /**
+   * Otomatik mod meyve akışı. Önce "8'den az meyve varsa ekle" kuralı vardı: sinek kötü
+   * meyvelerden kaçınmayı öğrenince arena onlarla doluyor ve yeni iyi meyve hiç gelmiyordu.
+   */
+  autoFruits(rand = this.rand) {
+    const now = this.time;
+    this.fruits = this.fruits.filter((fr) => this.fly.target === fr || now - fr.born < this.p.fruitLifetime);
+    const good = this.fruits.filter((fr) => FRUITS[fr.type].taste === 'reward').length;
+    const bad = this.fruits.length - good;
+    if (good < this.p.minGoodFruits) this.randomFruit(['muz', 'elma', 'cilek'][(rand() * 3) | 0]);
+    else if (bad < this.p.maxBadFruits && rand() < 0.5) this.randomFruit(rand() < 0.65 ? 'mersin' : 'curuk');
   }
 
   /** Sineğe doğru bir engel (terlik) fırlatır. side: derece, sineğin yönüne göre (90 = sol). */
@@ -212,6 +231,16 @@ export class World {
       }
     }
 
+    // Beynin her meyve türüne verdiği değerlik (konma kararı için), yarım saniyede bir
+    this.valenceAge = (this.valenceAge ?? Infinity) + dt;
+    if (this.valenceAge > 0.5) {
+      this.typeValence = {};
+      for (const t of new Set(this.fruits.map((fr) => fr.type))) {
+        this.typeValence[t] = this.brain.smell({ [t]: 1 }).valence;
+      }
+      this.valenceAge = 0;
+    }
+
     // --- Duyular → beyin -----------------------------------------------------
     const ant = this.antennae();
     const { visL, visR } = this.vision();
@@ -225,7 +254,7 @@ export class World {
       // Giant Fiber: tehdidin ters yanına sıçrama + yükselme
       const side = out.escape;    // +1: sağdan tehdit → sola
       const a = f.heading + side * Math.PI / 2;
-      f.escapeDir = [Math.cos(a), Math.sin(a)];
+      f.escapeDir = this.inwardIfNearEdge(f.x, f.y, [Math.cos(a), Math.sin(a)], this.p.wallZone + 1);
       f.mode = 'escape';
       f.timer = this.p.escapeTime;
       f.vh = 3.5;
@@ -256,29 +285,44 @@ export class World {
       // Koku yönelimi + kaçınma dönüşü (beyinden) + arama davranışı
       const odorDrive = Math.abs(out.drive);
       f.wander += (this.rand() * 2 - 1) * 3 * dt - f.wander * dt;
-      let turn = this.p.turnGain * out.turn + this.p.wander * f.wander * Math.max(0, 1 - 3 * odorDrive);
-      // Arena duvarı refleksi (beyin modelinin dışında, basit güvenlik kuralı)
-      const r = Math.hypot(f.x, f.y);
-      if (r > this.p.arena - 2) {
-        const toCenter = wrap(Math.atan2(-f.y, -f.x) - f.heading);
-        turn += 3 * toCenter * Math.min(1, (r - this.p.arena + 2) / 2);
+      // Rastgele arama yalnızca çekici bir koku izlenirken bastırılır; itici kokunun yanında
+      // sinek aramaya devam eder (yoksa kaçındığı meyvelerin arasında daireler çizer).
+      let turn = this.p.turnGain * out.turn + this.p.wander * f.wander * Math.max(0, 1 - 3 * Math.max(0, out.drive));
+      let want = this.p.cruise * this.map.cruise + 2.2 * Math.min(1, odorDrive);
+
+      // Son yaklaşma: koku kaynağına yaklaşan sinek yavaşlar ve meyveyi görerek ona yönelir.
+      // Bu görsel konma davranışı beyin modelinde yoktur; yalnızca beyin o meyvenin kokusunu
+      // çekici buluyorsa devreye girer.
+      const target = this.approachTarget();
+      if (target) {
+        const ang = wrap(Math.atan2(target.fr.y - f.y, target.fr.x - f.x) - f.heading);
+        turn = 0.3 * turn + 5 * ang;
+        want = Math.min(want, 0.6 + 1.2 * target.d);
       }
+
+      // Arena kenarı (çalılar): yaklaştıkça duvardan kaçınma beyin komutunun önüne geçer.
+      // Gerçek sinekler engelleri görerek kaçar; bu görsel devre modelde yoktur.
+      // Çekici bir meyveye son yaklaşmadaysa yalnızca en son metrede (fiziksel sınır zaten var).
+      const r = Math.hypot(f.x, f.y);
+      const zone = target ? 1.2 : this.p.wallZone;
+      const k = Math.min(1, Math.max(0, (r - (this.p.arena - zone)) / (zone - 0.3)));
+      if (k > 0) turn = (1 - k) * turn + k * 4 * wrap(Math.atan2(-f.y, -f.x) - f.heading);
+
       turn = Math.max(-this.p.maxTurn, Math.min(this.p.maxTurn, turn));
       f.heading = wrap(f.heading + turn * dt);
-      const want = this.p.cruise * this.map.cruise + 2.2 * Math.min(1, odorDrive);
       f.speed += (Math.min(this.p.maxSpeed, want) - f.speed) * Math.min(1, dt * 2);
       f.x += Math.cos(f.heading) * f.speed * dt;
       f.y += Math.sin(f.heading) * f.speed * dt;
       f.h += (this.p.altitude + 0.15 * Math.sin(this.time * 3) - f.h) * Math.min(1, dt * 3);
       f.vh = 0;
 
-      // Yakındaki meyveye kon: yalnızca beyin o an kokuyu çekici buluyorsa
-      if (out.drive > 0.15) {
+      // Yakındaki meyveye kon: yalnızca beyin o meyvenin kendi kokusunu çekici buluyorsa
+      // (temasla koklama/tatma)
+      if (out.drive > 0) {
         for (const fr of this.fruits) {
           if (fr.eaten) continue;
           if (Math.hypot(fr.x - f.x, fr.y - f.y) < this.p.eatRadius
-              // konmadan önce temas: beyin bu meyvenin kendi kokusunu çekici bulmalı
-              && this.brain.smell({ [fr.type]: 1 }).valence > 0.15) {
+              && (this.typeValence[fr.type] ?? -1) > 0.15) {
             f.mode = 'eat';
             f.timer = this.p.eatTime;
             f.target = fr;
@@ -290,6 +334,19 @@ export class World {
       }
     }
     f.h = Math.max(0.3, f.h);
+
+    // Arena sınırı fiziksel bir engeldir: sinek dışarı çıkamaz, sınırdan seker
+    const rr = Math.hypot(f.x, f.y);
+    const lim = this.p.arena - 0.3;
+    if (rr > lim) {
+      const nx = f.x / rr, ny = f.y / rr;
+      f.x = nx * lim;
+      f.y = ny * lim;
+      const vx = Math.cos(f.heading), vy = Math.sin(f.heading);
+      const dot = vx * nx + vy * ny;
+      if (dot > 0) f.heading = Math.atan2(vy - 2 * dot * ny, vx - 2 * dot * nx);
+      if (f.mode === 'escape') f.escapeDir = this.inwardIfNearEdge(f.x, f.y, f.escapeDir, 1);
+    }
 
     // Kızgın taşın tam üstü yakar
     if (this.hotSpots.length && this.heatAt(f.x, f.y) > 0.75) {
@@ -330,6 +387,27 @@ export class World {
     return events;
   }
 
+  /** Kenara yakınken dışarıyı gösteren bir yönü arena içine yansıtır. */
+  inwardIfNearEdge(x, y, dir, zone) {
+    const r = Math.hypot(x, y);
+    if (r < this.p.arena - zone || r === 0) return dir;
+    const nx = x / r, ny = y / r;
+    const dot = dir[0] * nx + dir[1] * ny;
+    return dot > 0 ? [dir[0] - 2 * dot * nx, dir[1] - 2 * dot * ny] : dir;
+  }
+
+  /** Beynin çekici bulduğu en yakın meyve (son yaklaşma mesafesi içinde). */
+  approachTarget() {
+    const f = this.fly;
+    let best = null;
+    for (const fr of this.fruits) {
+      if (fr.eaten || (this.typeValence[fr.type] ?? -1) <= 0.15) continue;
+      const d = Math.hypot(fr.x - f.x, fr.y - f.y);
+      if (d < this.p.approachRadius && (!best || d < best.d)) best = { fr, d };
+    }
+    return best;
+  }
+
   finishEating(events) {
     const f = this.fly;
     const fr = f.target;
@@ -338,7 +416,9 @@ export class World {
     if (!fr || fr.eaten) return;
     fr.eaten = true;
     const info = FRUITS[fr.type];
-    this.brain.dopamine(info.taste, 1, { [fr.type]: 1 });
+    // dose: zehirlenme, tek bir şeker ödülünden daha güçlü bir pekiştireçtir
+    this.brain.dopamine(info.taste, info.dose ?? 1, { [fr.type]: 1 });
+    this.valenceAge = Infinity;   // öğrenme tercihleri değiştirdi: yeniden hesapla
     if (fr.type === 'mersin') { this.stats.poison++; f.energy = Math.max(0, f.energy - 30); }
     else if (fr.type === 'curuk') { this.stats.rotten++; f.energy = Math.max(0, f.energy - 15); }
     else { this.stats.good++; f.energy = Math.min(100, f.energy + 25); }
