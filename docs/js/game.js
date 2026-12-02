@@ -18,11 +18,10 @@ const [brainData, regionData] = await Promise.all([
   fetch('data/brain.json').then((r) => r.json()),
   fetch('data/regions.json').then((r) => r.json()),
 ]);
-const nNeurons = ['pn', 'kc', 'lhn', 'lc', 'dn'].reduce((s, k) => s + brainData[k].type.length, 0)
-  + brainData.mbon.length + 1;
-const nEdges = ['pn_kc', 'kc_mbon', 'pn_lhn', 'lc_dn'].reduce((s, k) => s + brainData[k].w.length, 0);
+const nNeurons = Object.values(brainData.groups).reduce((s, g) => s + g.type.length, 0);
+const nSynapses = Object.values(brainData.mats).reduce((s, m) => s + m.synapses, 0);
 $('n-neurons').textContent = nNeurons.toLocaleString('tr-TR');
-$('n-edges').textContent = `${Math.round(nEdges / 1000)} bin`;
+$('n-edges').textContent = `${(nSynapses / 1e6).toLocaleString('tr-TR', { maximumFractionDigits: 1 })} milyon`;
 
 let brain = new FlyBrain(brainData);
 const BRAIN_DEFAULTS = { ...brain.p };
@@ -439,6 +438,7 @@ function syncMeshes() {
 // ----------------------------------------------------------------------------
 const REGION_STYLE = {
   AL: { color: '#3ddc6e', label: 'Antennal Lobe', desc: 'koku girişi (PN)' },
+  LN: { color: '#8be0a4', label: 'Yerel nöronlar', desc: 'Antennal Lobe inhibisyonu' },
   LH: { color: '#ff8a3d', label: 'Lateral Horn', desc: 'doğuştan değerlik' },
   MB: { color: '#ffc83d', label: 'Mushroom Body', desc: 'öğrenme (KC → MBON)' },
   LO: { color: '#c6f43d', label: 'Lobula', desc: 'LC4 / LPLC2' },
@@ -507,8 +507,8 @@ const brainView = (() => {
 
 // Aktivite çubukları
 const ACT_ROWS = [
-  ['AL', 'Antennal Lobe · koku'], ['LH', 'Lateral Horn'], ['MB', 'Kenyon hücreleri'],
-  ['LO', 'LC4 / LPLC2 · görme'], ['GF', 'Giant Fiber'], ['TH', 'VP2 · sıcaklık'],
+  ['AL', 'Antennal Lobe · PN'], ['LN', 'Yerel nöronlar (LN)'], ['LH', 'Lateral Horn'],
+  ['MB', 'Kenyon hücreleri'], ['LO', 'LC4 / LPLC2 · görme'], ['GF', 'Giant Fiber'], ['TH', 'VP2 · sıcaklık'],
 ];
 $('activity').innerHTML = ACT_ROWS.map(([k, label]) => `
   <div class="row" title="${label}"><span class="dot" style="background:${(REGION_STYLE[k] || { color: '#ff4d6d' }).color}"></span>
@@ -519,18 +519,18 @@ $('prefs').innerHTML = PREF_ORDER.map((o) => `
   <div class="sbar"><i id="pl-${o}" style="background:#ff8a3d"></i><i id="pm-${o}" style="background:#ffc83d"></i></div>
   <span id="pv-${o}">0</span></div>`).join('');
 
-const maxSeen = { AL: 0.05, LH: 0.02, MB: 0.05, LO: 0.05 };
-const smooth = { AL: 0, LH: 0, MB: 0, LO: 0, GF: 0, PVLP: 0, TH: 0 };
+const maxSeen = { AL: 0.05, LN: 0.05, LH: 0.02, MB: 0.05, LO: 0.05 };
+const smooth = { AL: 0, LN: 0, LH: 0, MB: 0, LO: 0, GF: 0, PVLP: 0, TH: 0 };
 
 function updatePanel(panel) {
-  for (const k of ['AL', 'LH', 'MB', 'LO']) {
+  for (const k of ['AL', 'LN', 'LH', 'MB', 'LO']) {
     maxSeen[k] = Math.max(panel[k], maxSeen[k] * 0.9995);
     smooth[k] += (panel[k] / maxSeen[k] - smooth[k]) * 0.25;
   }
   smooth.GF += (Math.min(1, panel.GF / brain.p.gfTheta) - smooth.GF) * 0.35;
   smooth.PVLP = Math.max(smooth.GF, panel.evade * 3);
   smooth.TH += (panel.TH - smooth.TH) * 0.25;
-  for (const k of ['AL', 'LH', 'MB', 'LO', 'GF', 'TH']) $(`act-${k}`).style.width = `${Math.min(100, smooth[k] * 100)}%`;
+  for (const k of ['AL', 'LN', 'LH', 'MB', 'LO', 'GF', 'TH']) $(`act-${k}`).style.width = `${Math.min(100, smooth[k] * 100)}%`;
 }
 
 function updatePrefs() {

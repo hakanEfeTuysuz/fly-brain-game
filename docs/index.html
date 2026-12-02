@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
 <title>Sinek Beyni Oyunu</title>
-<meta name="description" content="Gerçek meyve sineği connectome'u (FlyEM hemibrain) ile çalışan bir beyin modeli 3D bahçede meyve topluyor, zehirli meyveden kaçınmayı öğreniyor ve terliklerden kaçıyor.">
+<meta name="description" content="Gerçek meyve sineği connectome'u (FlyWire tam beyin) ile çalışan bir beyin modeli 3D bahçede meyve topluyor, zehirli meyveden kaçınmayı öğreniyor ve terliklerden kaçıyor.">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🪰</text></svg>">
 <style>
   :root {
@@ -132,7 +132,7 @@
 </div>
 
 <aside id="brain" class="panel">
-  <h2>🧠 Beyin <span class="legend">hemibrain · sağ yarıküre</span></h2>
+  <h2>🧠 Beyin <span class="legend" title="Devre: FlyWire tam beyin (iki yarıküre). Bölge şekilleri: hemibrain sağ yarıküre.">FlyWire devresi</span></h2>
   <canvas id="brain3d"></canvas>
   <h3>Devre aktivitesi</h3>
   <div id="activity"></div>
@@ -176,8 +176,8 @@
   <div class="card panel">
     <h1>🪰 Sinek Beyni Oyunu</h1>
     <p>Bu sineği <b>sen yönetmiyorsun</b>. Onu, gerçek bir meyve sineği beyninin bağlantı haritasından
-    (<a href="https://www.janelia.org/project-team/flyem/hemibrain" target="_blank" rel="noopener">FlyEM hemibrain</a>)
-    kurulmuş bir beyin modeli yönetiyor: <span id="n-neurons">3.500</span>'ü aşkın nöron ve <span id="n-edges">64 bin</span> gerçek nöron-nöron bağlantısı.</p>
+    (<a href="https://flywire.ai" target="_blank" rel="noopener">FlyWire</a> tam beyin connectome'u)
+    kurulmuş bir beyin modeli yönetiyor: <span id="n-neurons">13.183</span> nöron ve <span id="n-edges">2,8 milyon</span> gerçek sinaps; uyarıcı/baskılayıcı işaretleri nörotransmitter verisinden.</p>
     <ul>
       <li><b>Zemine tıkla:</b> seçili meyveyi koy. Sinek kokuyu iki anteniyle alıp yönelir.</li>
       <li><b>🫐 Zehirli mersin</b> güzel kokar ama zehirlidir: sinek bir iki lokmadan sonra ondan kaçınmayı <b>öğrenir</b>.</li>
@@ -193,7 +193,8 @@
     </div>
     <p id="map-desc"></p>
     <button class="go" id="start" disabled>Yükleniyor…</button>
-    <p class="meta">Beyin modeli bir basitleştirmedir: bağlantılar gerçek, nöron dinamikleri ve kokuların glomerül profilleri varsayımdır.
+    <p class="meta">Beyin modeli bir basitleştirmedir: bağlantılar ve işaretleri gerçek veri; nöron dinamikleri, kazançlar ve kokuların glomerül profilleri varsayımdır.
+      Veri: <a href="https://flywire.ai/guidelines" target="_blank" rel="noopener">FlyWire v783</a> (CC BY-NC 4.0) ·
       <a href="https://github.com/hakanEfeTuysuz/fly-brain-game" target="_blank" rel="noopener">Kaynak kod ve ayrıntılar</a> ·
       <a href="https://hakanefetuysuz.github.io/fly-connectome-viz/" target="_blank" rel="noopener">3D beyin atlası</a></p>
   </div>
