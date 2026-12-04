@@ -1,5 +1,7 @@
 # 🪰 Sinek Beyni Oyunu
 
+[![Testler](https://github.com/hakanEfeTuysuz/fly-brain-game/actions/workflows/test.yml/badge.svg)](https://github.com/hakanEfeTuysuz/fly-brain-game/actions/workflows/test.yml)
+
 Gerçek bir meyve sineği (*Drosophila melanogaster*) beyninin bağlantı haritasından (connectome) kurulmuş bir beyin modeli, 3D bir bahçede **meyve topluyor**, **zehirli meyveden kaçınmayı öğreniyor** ve **fırlatılan terliklerden kaçıyor**. Sineği sen yönetmiyorsun: onu yöneten, **FlyWire tam beyin connectome'undan** alınmış iki yarıkürede **13.183 gerçek nöron** ve **2,8 milyon gerçek sinaps**. Her sinapsın uyarıcı mı baskılayıcı mı olduğu da nörotransmitter verisinden geliyor. Meyvelerin kokuları da gerçek: her biri gerçek uçucu bileşiklerin karışımı ve bu bileşiklerin koku reseptörlerine etkisi **DoOR** veritabanındaki ölçümlerden geliyor.
 
 ### 🎮 [Tarayıcıda oyna → hakanefetuysuz.github.io/fly-brain-game](https://hakanefetuysuz.github.io/fly-brain-game/)
@@ -10,12 +12,13 @@ Gerçek bir meyve sineği (*Drosophila melanogaster*) beyninin bağlantı harita
 
 | | |
 |---|---|
-| **Zemine tıkla** | Seçili meyveyi koy. Sinek kokuyu iki anteniyle alır ve kaynağa yönelir. |
+| **Zemine tıkla** | Seçili meyveyi koy (**1–5** tuşlarıyla meyve seç). Sinek kokuyu iki anteniyle alır ve kaynağa yönelir. |
 | 🍌 🍎 🍓 | Tatlı meyveler: yiyince **ödül dopamini** salınır, o koku daha da çekici olur. |
 | 🫐 **Zehirli mersin** | Güzel kokar ama zehirlidir. Bir iki lokmadan sonra sinek ondan kaçınmayı **öğrenir**. |
 | 🤢 **Çürük meyve** | Kokusu (geosmin + CO2) **doğuştan** iticidir; sinek hiç konmaz. |
 | 🥿 **Terlik at** (Boşluk) | Yaklaşan terliği gören LC4 / LPLC2 nöronları **Giant Fiber**'ı ateşler, sinek sıçrar. |
-| 🔬 **Lezyon** | Devreleri tek tek kapat: Giant Fiber, Lateral Horn, Mushroom Body öğrenmesi, görme. |
+| 🔬 **Lezyon** | Devreleri tek tek kapat: Giant Fiber, Lateral Horn, Mushroom Body öğrenmesi, görme, sıcaklık algısı. |
+| ↺ | Yeni sinek: hafıza sıfırlanır, doğuştan tercihler aynı kalır. |
 
 Sağdaki **beyin paneli** o an çalışan bölgeleri gerçek 3D şekilleriyle gösterir. Her meyve için sineğin **doğuştan** (Lateral Horn) ve **öğrenilmiş** (Mushroom Body) tercihini de canlı olarak çizer.
 
@@ -116,10 +119,11 @@ Gerçekçiliği artırmak için sıradaki adımlar:
 ## Testler: beyin gerçekten bir şey yapıyor mu?
 
 ```bash
-node --test tests/*.test.mjs
+npm test             # 25 testin tamamı (~7-8 dk; uzun oyun simülasyonları dahil)
+npm run test:hizli   # yalnızca beyin modeli testleri (~10 sn)
 ```
 
-25 test hem devreleri hem davranışı doğrular. Oyunun otomatik modunu birebir çalıştıran uzun testler de dahildir (`tests/game.test.mjs`). Örnekler:
+Testler her push'ta GitHub Actions ile otomatik çalışır (yukarıdaki rozet). 25 test hem devreleri hem davranışı doğrular. Oyunun otomatik modunu birebir çalıştıran uzun testler de dahildir (`tests/game.test.mjs`). Örnekler:
 * **Yiyecek arama:** Sinek 8 birim uzaktaki muzu yalnızca koku izleyerek bulur (12 denemede ≥ 11).
 * **Çürük meyve:** Yakınında çürük meyve olsa da ona hiç konmaz.
 * **Öğrenme:** Etrafta yalnızca zehirli mersin varken birkaç lokmadan sonra yemeyi bırakır. Ceza mersini benzer meyvelerden en az 1,5 kat fazla etkiler (kısmi genelleme); muz ödülle eşleşince yeniden çekici olur, mersin ise düşük kalır.

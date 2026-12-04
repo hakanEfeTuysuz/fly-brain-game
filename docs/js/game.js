@@ -27,7 +27,7 @@ $('n-edges').textContent = `${(nSynapses / 1e6).toLocaleString('tr-TR', { maximu
 
 let brain = new FlyBrain(brainData);
 // Konsoldan inceleme/test için: __sinek.world().fly, __sinek.brain().preference('muz')
-globalThis.__sinek = { world: () => world, brain: () => brain };
+globalThis.__sinek = { world: () => world, brain: () => brain, fruitMeshes: () => fruitMeshes };
 const BRAIN_DEFAULTS = { ...brain.p };
 let currentMap = new URLSearchParams(location.search).get('harita') in MAPS
   ? new URLSearchParams(location.search).get('harita') : 'gunduz';
@@ -649,8 +649,13 @@ function throwSlipper() {
   world.throwObstacle();
 }
 $('throw').addEventListener('click', throwSlipper);
+// Klavye: Boşluk = terlik at, 1–5 = meyve seç
+const FRUIT_KEYS = ['muz', 'elma', 'cilek', 'mersin', 'curuk'];
 addEventListener('keydown', (e) => {
-  if (e.code === 'Space') { e.preventDefault(); throwSlipper(); }
+  if (e.target instanceof HTMLInputElement || e.target instanceof HTMLSelectElement) return;
+  if (e.code === 'Space') { e.preventDefault(); throwSlipper(); return; }
+  const i = Number(e.key) - 1;
+  if (i >= 0 && i < FRUIT_KEYS.length) document.querySelector(`[data-fruit="${FRUIT_KEYS[i]}"]`)?.click();
 });
 $('auto').addEventListener('click', () => { auto = !auto; $('auto').classList.toggle('on', auto); });
 $('cam').addEventListener('click', () => {
@@ -682,6 +687,12 @@ document.querySelectorAll('[data-lesion]').forEach((cb) => cb.addEventListener('
 }));
 
 $('reset').addEventListener('click', () => {
+  // Yeni dünyada meyve/terlik numaraları yeniden 1'den başlar: eski modeller temizlenmezse
+  // aynı numara ve türdeki yeni meyve ekranda eskisinin konumunda görünürdü.
+  for (const m of fruitMeshes.values()) scene.remove(m.mesh, m.plume);
+  fruitMeshes.clear();
+  for (const m of obstacleMeshes.values()) scene.remove(m);
+  obstacleMeshes.clear();
   brain = new FlyBrain(brainData);
   world = new World(brain, { seed: (Math.random() * 1e9) | 0, map: currentMap });
   applyLesions();
