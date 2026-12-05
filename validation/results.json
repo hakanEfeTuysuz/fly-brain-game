@@ -1,0 +1,194 @@
+{
+ "results": [
+  {
+   "id": "kc-oran",
+   "deney": "Bir kokuya yanıt veren Kenyon hücresi oranı",
+   "kaynak": "Honegger ve ark. 2011 (J Neurosci); Turner ve ark. 2008",
+   "kosul": "9 tek bileşikli koku, 1:100 seyreltme",
+   "deneysel": "ortalama ~%5 (Turner: %6); hiçbir kokuda ortalama %10'u geçmez",
+   "model": "ortalama %7,5; en yüksek %8,9 (pentil asetat)",
+   "detay": {
+    "3-octanol": 0.0742,
+    "4-methylcyclohexanol": 0.0462,
+    "isopentyl acetate": 0.0805,
+    "ethyl butyrate": 0.0763,
+    "ethyl acetate": 0.0651,
+    "butyl acetate": 0.0823,
+    "2-pentanol": 0.0773,
+    "2-heptanone": 0.0885,
+    "pentyl acetate": 0.0889
+   },
+   "uyum": "yakın (deneyin ~1,4 katı)"
+  },
+  {
+   "id": "karisim",
+   "deney": "İki kokunun karışımı: yanıt veren KC oranı",
+   "kaynak": "Honegger ve ark. 2011, Şekil 7",
+   "kosul": "3-oktanol ve 4-metilsikloheksanol, tek tek ve birlikte (her bileşen aynı yoğunlukta)",
+   "deneysel": "tek tek %9 ve %9 → karışım %11; doğrusal toplam %15 olurdu (karışım/toplam = 0,73)",
+   "model": "tek tek %7,4 ve %4,6 → karışım %8,8; doğrusal toplam %11,2 (karışım/toplam = 0,78)",
+   "detay": {
+    "oct": 0.07417423218079969,
+    "mch": 0.046165733050028974,
+    "karisim": 0.08750241452578714,
+    "dogrusal_toplam": 0.11184083446011203,
+    "oran": 0.7823834196891192
+   },
+   "uyum": "uyumlu (alt-doğrusal)"
+  },
+  {
+   "id": "yogunluk",
+   "deney": "Yoğunluk 10 kat artınca yanıt veren KC oranı",
+   "kaynak": "Honegger ve ark. 2011, Şekil 6",
+   "kosul": "izoamil asetat, 0,01× → 0,1× (model: c = 1 → 10)",
+   "deneysel": "büyük ölçüde değişmez, hep < %20 (\"mainly invariant across concentrations\")",
+   "model": "%8,1 → %11,3 (1,40×)",
+   "detay": {
+    "dusuk": 0.08054858025883717,
+    "yuksek": 0.1128066447749662,
+    "kat": 1.4004796163069544
+   },
+   "uyum": "uyumlu"
+  },
+  {
+   "id": "girdi",
+   "deney": "Kokuların reseptör düzeyinde benzerliği (girdi)",
+   "kaynak": "Lin ve ark. 2014 (Hallem & Carlson 2006 verisiyle)",
+   "kosul": "izoamil asetat (IA), etil bütirat (EB), δ-dekalakton (δ-DL)",
+   "deneysel": "IA–EB benzer (r ≈ 0,5); δ-DL ile IA/EB ilişkisiz (r ≈ 0); δ-DL toplam ORN yanıtı IA'nın ~1/7'si",
+   "model": "r(IA, EB) = 0,35; r(δ-DL, IA) = -0,13; δ-DL / IA toplam yanıt = 0,005",
+   "detay": {
+    "r_ia_eb": 0.3514999296823514,
+    "r_dl_ia": -0.13222060622405854,
+    "toplam_oran": 0.005448530842576378
+   },
+   "uyum": "kısmen: benzerlik yönleri doğru; δ-DL yanıtı DoOR'da deneydekinden çok zayıf"
+  },
+  {
+   "id": "apl-kod",
+   "deney": "APL susturulunca KC kodu",
+   "kaynak": "Lin ve ark. 2014 (Nature Neuroscience), Şekil 5",
+   "kosul": "7 kokuluk panel; APL çıkışı kapalı (model: aplGain = 0)",
+   "deneysel": "popülasyon seyrekliği düşer, kokular arası korelasyon artar (yön; sayılar yalnız şekilde)",
+   "model": "seyreklik 0,96 → 0,74; korelasyon 0,28 → 0,36; aktif KC %7,2 → %42,1",
+   "detay": {
+    "intact": {
+     "seyreklik": 0.9587211037669395,
+     "korelasyon": 0.2751278813655267,
+     "oran": 0.07169071994260326
+    },
+    "blocked": {
+     "seyreklik": 0.7383389580295706,
+     "korelasyon": 0.36420799881085436,
+     "oran": 0.42090013521344405
+    }
+   },
+   "uyum": "uyumlu (iki yön de doğru)"
+  },
+  {
+   "id": "apl-davranis",
+   "deney": "APL susturulunca öğrenilmiş ayırt etme",
+   "kaynak": "Lin ve ark. 2014, Şekil 7 ve Ek Şekil 6",
+   "kosul": "CS+ cezayla eşleşir, CS− eşleşmez; ayırt etme = CS−/CS+ tercih farkındaki öğrenilmiş değişim",
+   "deneysel": "benzer çift (IA:EB 4:1 ↔ 1:4): APL kapalıyken bozulur; farklı çiftler (↔ δ-DL, OCT ↔ MCH): etkilenmez",
+   "model": "IA:EB 4:1 ↔ 1:4: APL kapalıyken %4 kalır; IA:EB 4:1 ↔ δ-DL: APL kapalıyken %137 kalır; 3-oktanol ↔ 4-metilsikloheksanol: APL kapalıyken %149 kalır",
+   "detay": [
+    {
+     "tip": "benzer",
+     "ad": "IA:EB 4:1 ↔ 1:4",
+     "sağlam": 0.3750678377686144,
+     "apl_kapalı": 0.0166392625559022,
+     "kalan": 0.044363341455492214
+    },
+    {
+     "tip": "farklı",
+     "ad": "IA:EB 4:1 ↔ δ-DL",
+     "sağlam": 2.5352370061382734,
+     "apl_kapalı": 3.4858558260096886,
+     "kalan": 1.3749625055053207
+    },
+    {
+     "tip": "farklı",
+     "ad": "3-oktanol ↔ 4-metilsikloheksanol",
+     "sağlam": 1.4678593943135556,
+     "apl_kapalı": 2.1823617715810784,
+     "kalan": 1.486764863198399
+    }
+   ],
+   "uyum": "uyumlu (benzer çift seçici olarak bozuluyor)"
+  },
+  {
+   "id": "duyarlilik",
+   "deney": "Duyarlılık: KC eşiği, APL kazancı ve MB kazancı ±%25–30",
+   "kaynak": "—",
+   "kosul": "6 parametre varyantı; karışım alt-doğrusallığı ve APL seçici bozulması yeniden ölçüldü",
+   "deneysel": "(önceki iki satırın sonuçları korunmalı)",
+   "model": "6/6 varyantta iki sonuç da korunuyor",
+   "detay": [
+    {
+     "parametre": "{\"kcTheta\":0.11}",
+     "kc_orani": 0.09696735561135793,
+     "alt_dogrusal": true,
+     "benzer_kalan": 0.008222318165717599,
+     "farkli_kalan": 1.089557585094551,
+     "secici_bozulma": true
+    },
+    {
+     "parametre": "{\"kcTheta\":0.19}",
+     "kc_orani": 0.061425536024724746,
+     "alt_dogrusal": true,
+     "benzer_kalan": 0.15468192806983733,
+     "farkli_kalan": 1.8441826590323187,
+     "secici_bozulma": true
+    },
+    {
+     "parametre": "{\"aplGain\":28}",
+     "kc_orani": 0.09175197991114545,
+     "alt_dogrusal": true,
+     "benzer_kalan": 0.049209502100739294,
+     "farkli_kalan": 1.3258332541637352,
+     "secici_bozulma": true
+    },
+    {
+     "parametre": "{\"aplGain\":52}",
+     "kc_orani": 0.06876569441761637,
+     "alt_dogrusal": true,
+     "benzer_kalan": 0.04123735799484056,
+     "farkli_kalan": 1.596715905268165,
+     "secici_bozulma": true
+    },
+    {
+     "parametre": "{\"mbGain\":250}",
+     "kc_orani": 0.07417423218079969,
+     "alt_dogrusal": true,
+     "benzer_kalan": 0.14441952628585134,
+     "farkli_kalan": 1.8183750417055258,
+     "secici_bozulma": true
+    },
+    {
+     "parametre": "{\"mbGain\":450}",
+     "kc_orani": 0.07417423218079969,
+     "alt_dogrusal": true,
+     "benzer_kalan": 0.014063887714336604,
+     "farkli_kalan": 1.3078681059761017,
+     "secici_bozulma": true
+    }
+   ],
+   "uyum": "dayanıklı"
+  }
+ ],
+ "calibrations": [
+  {
+   "deger": "Aynı taraftaki ORN→PN sinapslarının salım üstünlüğü ×1,4",
+   "kaynak": "Gaudry ve ark. 2013"
+  },
+  {
+   "deger": "Doğuştan çekici/itici glomerül etiketleri (DM1, DM2, DM4, VA2, DP1m / DA2, V, VP2)",
+   "kaynak": "Semmelhack & Wang 2009; Suh 2004; Stensmyr 2012; Gallio 2011"
+  },
+  {
+   "deger": "KC eşiği ve APL kazancı (meyve kokularında %7–11 seyreklik)",
+   "kaynak": "Honegger 2011 / Lin 2014 aralığı"
+  }
+ ]
+}

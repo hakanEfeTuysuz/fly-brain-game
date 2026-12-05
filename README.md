@@ -102,6 +102,35 @@ Meyvelerin kokuları gerçek uçucu bileşiklerin karışımıdır. Her bileşi�
   * **Engelden kaçınma:** Arena kenarı (çalılar) fiziksel bir sınırdır. Sinek kenara yaklaştıkça duvardan kaçınma beyin komutunun önüne geçer, sınıra değerse seker. Kaçış sıçramaları da içeri yansıtılır.
 * **Ortamlar:** Gece ve sıcağın etkileri niteliksel olarak literatüre dayanır; sayısal değerler oyun için ayarlanmıştır.
 
+## 🔬 Deneylerle sayısal karşılaştırma
+
+Model, yayınlanmış deneyleri **aynı koşullarla** tekrarlar ve sonuçları deneysel değerlerle yan yana koyar. Aynı kokular, aynı seyreltme (1:100 ≈ DoOR ölçümlerinin ölçeği), aynı karışım oranları ve aynı manipülasyonlar kullanılır. Model parametrelerinin hiçbiri bu karşılaştırmalara göre ayarlanmamıştır.
+
+```bash
+npm run karsilastir    # → validation/RESULTS.md ve validation/results.json (~1,5 dk)
+```
+
+| Deney | Deneysel sonuç | Model | Uyum |
+|---|---|---|---|
+| Bir kokuya yanıt veren Kenyon hücresi oranı (Honegger 2011; Turner 2008) | ortalama ~%5-6, hiçbir kokuda > %10 değil | ortalama %7,5, en yüksek %8,9 | yakın (~1,4 kat) |
+| İki kokunun karışımı: 3-oktanol + 4-metilsikloheksanol (Honegger 2011) | %9 ve %9 → %11; doğrusal toplam %15 (oran 0,73) | %7,4 ve %4,6 → %8,8; doğrusal toplam %11,2 (oran **0,78**) | uyumlu |
+| Yoğunluk 10 kat artınca (Honegger 2011) | büyük ölçüde değişmez, < %20 | %8,1 → %11,3 | uyumlu |
+| APL susturulunca KC kodu (Lin 2014) | seyreklik düşer, kokular arası korelasyon artar | seyreklik 0,96 → 0,74; korelasyon 0,28 → 0,36 | uyumlu |
+| APL susturulunca öğrenilmiş ayırt etme (Lin 2014) | **benzer** çift (izoamil asetat : etil bütirat 4:1 ↔ 1:4) bozulur; **farklı** çiftler bozulmaz | benzer çiftte ayırt etmenin %4'ü kalır; farklı çiftlerde %137-149 | uyumlu |
+| Reseptör düzeyinde benzerlik (Lin 2014, Hallem verisi) | IA–EB r ≈ 0,5; δ-dekalakton ilişkisiz ve ~7 kat zayıf | r = 0,35; ilişkisiz; ama ~200 kat zayıf | kısmen |
+| Duyarlılık: anahtar parametreler ±%25-30 | — | 6/6 varyantta karışım ve APL bulguları korunuyor | dayanıklı |
+
+**Öne çıkan sonuç:**
+* Lin ve ark. (2014), APL nöronu susturulunca sineklerin benzer kokuları ayırt edemediğini, farklı kokuları ise ayırt etmeye devam ettiğini göstermişti. Model bu seçici bozulmayı hiçbir ayar yapılmadan, yalnızca FlyWire bağlantıları, APL geri beslemesi ve DoOR kokularından üretiyor.
+* Honegger ve ark.'nın (2011) karışım deneyindeki alt-doğrusallık oranı (0,73) modelde 0,78 çıkıyor.
+
+**Sınırlar:**
+* Kenyon hücresi oranı deneydekinden biraz yüksek.
+* δ-dekalakton DoOR'da deneydekinden çok daha zayıf.
+* Lin'in makalesinde kesin sayılar yalnız şekillerde olduğu için APL satırlarında yön ve seçicilik karşılaştırılıyor, mutlak değerler değil.
+* Giant Fiber'ın tepki eşiği ve doğuştan koku tercihleri (Knaden ve ark. 2012) için erişilebilir sayısal veri bulunamadı; bu davranışlar yalnızca nitel olarak doğrulandı.
+* Modele deneyden girdi olarak verilen değerler (kalibrasyonlar) karşılaştırma sayılmaz; tam liste `validation/RESULTS.md`'de.
+
 ## 📏 Ne kadar gerçek?
 
 Tek bir yüzde bilimsel olarak anlamlı değil; boyut boyut durum:
@@ -112,23 +141,25 @@ Tek bir yüzde bilimsel olarak anlamlı değil; boyut boyut durum:
 | **Koku girdisi** | Gerçek veri: her meyve, gerçek uçucu bileşiklerin karışımı; bileşiklerin reseptörlere etkisi DoOR'un ölçümlerinden. Karışım oranları basitleştirilmiş. |
 | **Sol/sağ ayrımı** | Ölçülmüş fizyolojik veri (Gaudry ve ark. 2013) |
 | **Beyin kapsamı** | Tüm beynin **%9,5**'i (13.183 / 138.639 nöron), sinapslarının **%5,2**'si (2,8 / 54,5 milyon). İlk hemibrain sürümünde bu oranlar %2,5 ve %1,6 idi. |
-| **Davranışlar** | Koku izleme, doğuştan kaçınma, ceza ile öğrenme, Giant Fiber kaçışı, sıcaktan kaçma, gece görmesi: **nitel olarak** literatürle uyumlu. Sayısal karşılaştırma (milisaniye, öğrenme eğrisi) henüz yapılmadı. |
+| **Davranışlar** | Koku izleme, doğuştan kaçınma, ceza ile öğrenme, Giant Fiber kaçışı, sıcaktan kaçma, gece görmesi: **nitel olarak** literatürle uyumlu. |
+| **Deneylerle sayısal uyum** | Mushroom Body'nin koku kodlaması ve APL'ye bağlı ayırt etme 6 deneysel ölçümle karşılaştırıldı: 4'ü uyumlu, 1'i yakın, 1'i kısmen uyumlu (yukarıdaki tablo). |
 | **Nöron dinamiği** | Basit (ateşleme oranı); spike, nöromodülasyon ve kısa süreli sinaps plastisitesi yok |
 | **Beden** | Basit uçuş modeli |
 
 Gerçekçiliği artırmak için sıradaki adımlar:
-1. Deneylerle sayısal karşılaştırma (öğrenme eğrisi, kaçış mesafesi, koku tercihleri).
+1. Kaçış eşiği ve doğuştan koku tercihleri için sayısal veriye ulaşıp karşılaştırmayı genişletmek.
 2. Spike'lı model (Shiu ve ark. 2024).
 3. Fizik tabanlı beden (NeuroMechFly).
 
 ## Testler: beyin gerçekten bir şey yapıyor mu?
 
 ```bash
-npm test             # 26 testin tamamı (~7-8 dk; uzun oyun simülasyonları dahil)
+npm test             # 28 testin tamamı (~7-8 dk; uzun oyun simülasyonları dahil)
 npm run test:hizli   # yalnızca beyin modeli testleri (~10 sn)
+npm run karsilastir  # deneylerle sayısal karşılaştırma raporu
 ```
 
-Testler her push'ta GitHub Actions ile otomatik çalışır (yukarıdaki rozet). 26 test hem devreleri hem davranışı doğrular. Oyunun otomatik modunu birebir çalıştıran uzun testler de dahildir (`tests/game.test.mjs`). Örnekler:
+Testler her push'ta GitHub Actions ile otomatik çalışır (yukarıdaki rozet). 28 test hem devreleri hem davranışı doğrular. Oyunun otomatik modunu birebir çalıştıran uzun testler de dahildir (`tests/game.test.mjs`). Örnekler:
 * **Yiyecek arama:** Sinek 8 birim uzaktaki muzu yalnızca koku izleyerek bulur (12 denemede ≥ 11).
 * **Çürük meyve:** Yakınında çürük meyve olsa da ona hiç konmaz.
 * **Öğrenme:** Etrafta yalnızca zehirli mersin varken birkaç lokmadan sonra yemeyi bırakır. Ceza mersini benzer meyvelerden en az 1,5 kat fazla etkiler (kısmi genelleme); muz ödülle eşleşince yeniden çekici olur, mersin ise düşük kalır.
@@ -183,7 +214,8 @@ python -m http.server 8000 --directory docs                   # → http://local
 | `prepare/fetch_flywire.py` | FlyWire tam beyin verisinden devreleri çıkarır |
 | `prepare/fetch_door.py` | DoOR'dan meyve kokularının glomerül profillerini üretir |
 | `prepare/fetch_regions.py` | Mini beyin paneli için hemibrain bölge yüzeyleri |
-| `tests/` | Devre ve davranış testleri |
+| `tests/` | Devre, davranış ve deney karşılaştırma testleri |
+| `validation/` | Yayınlanmış deneyleri modelde tekrarlayan betik ve sonuç raporu |
 
 ## İlgili proje
 
@@ -213,6 +245,8 @@ Beyin modelinin devreleri [FlyWire](https://flywire.ai) tam beyin connectome'und
 * Stensmyr ve ark. (2012). *A conserved dedicated olfactory circuit for detecting harmful microbes in Drosophila.* Cell 151(6).
 * Lin ve ark. (2014). *Sparse, decorrelated odor coding in the mushroom body enhances learned odor discrimination.* Nature Neuroscience 17.
 * Honegger ve ark. (2011). *Cellular-resolution population imaging reveals robust sparse coding in the Drosophila mushroom body.* Journal of Neuroscience 31(33).
+* Turner ve ark. (2008). *Olfactory representations by Drosophila mushroom body neurons.* Journal of Neurophysiology 99(2).
+* Hallem & Carlson (2006). *Coding of odors by a receptor repertoire.* Cell 125(1).
 
 * Scheffer ve ark. (2020). *A connectome and analysis of the adult Drosophila central brain.* eLife 9:e57443.
 * Li ve ark. (2020). *The connectome of the adult Drosophila mushroom body provides insights into function.* eLife 9:e62576.

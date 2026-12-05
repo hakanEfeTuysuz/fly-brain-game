@@ -49,6 +49,15 @@ FRUITS = {
 }
 
 
+# Deneylerle karşılaştırma (validation/experiments.mjs) için tek bileşikli kokular. Profiller DoOR'un
+# kendi ölçeğinde (normalize edilmeden) verilir: DoOR ölçümlerinin çoğu ~10⁻² seyreltmede yapılmıştır,
+# bu da Honegger ve ark. (2011) ile Lin ve ark. (2014) deneylerindeki 1:100 seyreltmeye denk gelir.
+EXPERIMENT_COMPOUNDS = [
+    '3-octanol', '4-methylcyclohexanol', 'isopentyl acetate', 'ethyl butyrate', 'delta-decalactone',
+    'ethyl acetate', 'butyl acetate', '2-pentanol', '2-heptanone', 'pentyl acetate',
+]
+
+
 def main():
     odor = pd.read_csv(f'{RAW}/odor.csv', sep=';')
     resp = pd.read_csv(f'{RAW}/door_response_matrix.csv', sep=';')
@@ -96,14 +105,28 @@ def main():
         out[fruit] = {'compounds': comps, 'measured_receptors': used, 'profile': prof}
         print(f"{fruit:7s} → " + ', '.join(f'{g} {v:.2f}' for g, v in list(prof.items())[:8]))
 
+    compounds = {}
+    for name in EXPERIMENT_COMPOUNDS:
+        row = resp.loc[name2key[name]]
+        prof = {}
+        for rec, gloms in rec2glom.items():
+            v = row.get(rec)
+            if pd.isna(v) or v <= 0:
+                continue
+            for g in gloms:
+                prof[g] = prof.get(g, 0) + float(v)
+        compounds[name] = {g: round(v, 3) for g, v in sorted(prof.items(), key=lambda x: -x[1]) if v >= 0.01}
+
     data = {
         'meta': {
             'source': 'DoOR 2.0 (Münch & Galizia 2016, Scientific Reports 6:21841), github.com/ropensci/DoOR.data',
             'license': 'CC BY-SA 4.0 (DoOR verisinden türetilmiştir)',
             'generated': date.today().isoformat(),
-            'note': 'Glomerül aktivasyonu = Σ ağırlık × DoOR konsensüs yanıtı (SFR çıkarılmış), en büyük değer 1.',
+            'note': ('Meyveler: glomerül aktivasyonu = Σ ağırlık × DoOR konsensüs yanıtı (reseptör medyanı '
+                     'taban olarak çıkarılmış), en büyük değer 1. Bileşikler: DoOR ölçeğinde, normalize edilmemiş.'),
         },
         'fruits': out,
+        'compounds': compounds,
     }
     with open(OUT, 'w') as fh:
         json.dump(data, fh, ensure_ascii=False, indent=1)
