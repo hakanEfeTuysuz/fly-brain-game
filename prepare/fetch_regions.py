@@ -1,4 +1,4 @@
-"""Mini 3D beyin paneli için hemibrain bölge yüzeylerini neuPrint'ten çeker: docs/data/regions.json
+"""Mini 3D beyin paneli için hemibrain bölge yüzeylerini ve beynin orta hattını çeker: docs/data/regions.json
 
 (Beyin modelinin devreleri FlyWire'dan gelir: prepare/fetch_flywire.py. Bu betiğin ilk sürümü
 devreleri de hemibrain'den çekiyordu; o sürüm git geçmişindedir.)
@@ -90,6 +90,16 @@ def main():
         v, f = decimate(to_anatomical_um(v), f, cell=7.0)
         regions[name] = {'v': np.round(v, 1).ravel().tolist(), 'f': f.ravel().tolist()}
         print(f"{name}: {len(f)} üçgen")
+    # Orta hat: iki yana simetrik uzanan merkezi kompleks yapılarının (EB, FB, PB) ortası.
+    # Oyun, sol yarıküre bölgelerini bu hatta göre aynalayarak çizer (üç yapı ~1 µm içinde uyuşur).
+    centers = []
+    for roi in ('EB', 'FB', 'PB'):
+        v, _ = parse_obj(client.fetch_roi_mesh(roi))
+        x = to_anatomical_um(v)[:, 0]
+        centers.append((x.min() + x.max()) / 2)
+    regions['midline_x'] = round(float(np.mean(centers)), 2)
+    print(f"orta hat X = {regions['midline_x']} µm (EB/FB/PB yayılımı {np.std(centers):.2f} µm)")
+
     try:
         import flybrains
         mesh = flybrains.JRCFIB2018Fraw.mesh

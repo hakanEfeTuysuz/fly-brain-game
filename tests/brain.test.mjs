@@ -131,3 +131,19 @@ test('Kaçınma dönüşü: sağdaki tehdit sola döndürür', () => {
   const out = b.step(1 / 30, { odorL: {}, odorR: {}, visR: looming(3, 4), visL: [] });
   assert.ok(out.turn > 0, `sağdaki tehdit → sola dönüş (turn=${out.turn})`);
 });
+
+test('Yarıküreler: sol antendeki koku sol Antennal Lobe\'u, sağdaki tehdit sağ lobulayı daha çok uyarır', () => {
+  // Mini beyin panelinin iki yanı ayrı parlar; bu ayrım beynin kendisinden gelmeli.
+  const b = fresh();
+  let out;
+  for (let i = 0; i < 20; i++) out = b.step(1 / 30, { odorL: { muz: 0.4 }, odorR: { muz: 0.05 } });
+  const [alL, alR] = out.panel.hemi.AL;
+  assert.ok(alL > 1.2 * alR, `sol AL ${alL.toFixed(3)} / sağ AL ${alR.toFixed(3)}`);
+  for (let i = 0; i < 20; i++) out = b.step(1 / 30, { odorL: { muz: 0.05 }, odorR: { muz: 0.4 } });
+  assert.ok(out.panel.hemi.AL[1] > out.panel.hemi.AL[0], 'koku sağa geçince sağ AL baskın olmalı');
+  for (let i = 0; i < 10; i++) {
+    out = b.step(1 / 30, { odorL: {}, odorR: {}, visR: [{ az: 60, el: 0, size: 0.6, rate: 3 }], visL: [] });
+  }
+  const [loL, loR] = out.panel.hemi.LO;
+  assert.ok(loR > 0.2 && loL < 0.05, `sağ lobula ${loR.toFixed(3)}, sol lobula ${loL.toFixed(3)}`);
+});

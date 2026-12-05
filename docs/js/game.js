@@ -14,10 +14,11 @@ const toV3 = (x, y, h = 0) => new THREE.Vector3(x, h, -y);
 // ----------------------------------------------------------------------------
 // Veri ve beyin
 // ----------------------------------------------------------------------------
+// Veri dosyaları da sayfanın sürüm etiketiyle (index.html) yüklenir: önbellek eski veriyi vermesin
+const VERSION = new URL(import.meta.url).searchParams.get('v') ?? '';
+const load = (file) => fetch(`data/${file}?v=${VERSION}`).then((r) => r.json());
 const [connectome, regionData, odorData] = await Promise.all([
-  fetch('data/brain.json').then((r) => r.json()),
-  fetch('data/regions.json').then((r) => r.json()),
-  fetch('data/odors.json').then((r) => r.json()),
+  load('brain.json'), load('regions.json'), load('odors.json'),
 ]);
 const brainData = withOdors(connectome, odorData);   // DoOR'dan ölçülmüş koku profilleri
 const nNeurons = Object.values(brainData.groups).reduce((s, g) => s + g.type.length, 0);
@@ -28,7 +29,8 @@ $('n-edges').textContent = `${(nSynapses / 1e6).toLocaleString('tr-TR', { maximu
 let brain = new FlyBrain(brainData);
 // Konsoldan inceleme/test için (yalnızca ?debug ile): __sinek.world().fly, __sinek.brain().preference('muz')
 if (new URLSearchParams(location.search).has('debug')) {
-  globalThis.__sinek = { world: () => world, brain: () => brain, fruitMeshes: () => fruitMeshes };
+  globalThis.__sinek = { world: () => world, brain: () => brain, fruitMeshes: () => fruitMeshes,
+    brainView: () => brainView, THREE };
 }
 const BRAIN_DEFAULTS = { ...brain.p };
 let currentMap = new URLSearchParams(location.search).get('harita') in MAPS
@@ -463,33 +465,54 @@ const brainView = (() => {
   s.add(dl);
   const group = new THREE.Group();
   s.add(group);
-  // regions.json: mikron, eksenler (sağ, ön, üst) → Three (x, y=üst, z=-ön)
-  const mk = (d) => {
-    const v = d.v;
+  // regions.json: hemibrain'in sağ yarıküre bölgeleri (mikron, eksenler: sağ, ön, üst).
+  // Sol yarıküre, veriden hesaplanan orta hatta (EB/FB/PB merkezi) göre aynalanır.
+  // Three eksenleri: (x, y = üst, z = −ön).
+  const mid = regionData.midline_x ?? -206.72;
+  const mk = (v, f, mirror) => {
     const pos = new Float32Array(v.length);
-    for (let i = 0; i < v.length; i += 3) { pos[i] = v[i]; pos[i + 1] = v[i + 2]; pos[i + 2] = -v[i + 1]; }
+    for (let i = 0; i < v.length; i += 3) {
+      pos[i] = mirror ? 2 * mid - v[i] : v[i];
+      pos[i + 1] = v[i + 2];
+      pos[i + 2] = -v[i + 1];
+    }
+    const idx = f.slice();
+    if (mirror) for (let i = 0; i < idx.length; i += 3) [idx[i + 1], idx[i + 2]] = [idx[i + 2], idx[i + 1]];
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-    g.setIndex(d.f);
+    g.setIndex(idx);
     g.computeVertexNormals();
     return g;
   };
-  const meshes = {};
+  // Beyin dış hattı: hemibrain hacmi sağ yarıküreyi ve solun bir kısmını kapsar; yalnız sağ
+  // yarısı alınıp aynalanır, böylece iki yanı simetrik bir kabuk oluşur.
+  const rightHalf = (d) => {
+    const f = [];
+    for (let i = 0; i < d.f.length; i += 3) {
+      if ([0, 1, 2].every((k) => d.v[3 * d.f[i + k]] >= mid - 1)) f.push(d.f[i], d.f[i + 1], d.f[i + 2]);
+    }
+    return f;
+  };
+  const meshes = {};   // ad → [sol, sağ]
   for (const [name, d] of Object.entries(regionData)) {
-    const g = mk(d);
+    if (!d || !d.v) continue;
     const st = REGION_STYLE[name];
-    const m = name === 'brain'
+    const material = () => (name === 'brain'
       ? new THREE.MeshStandardMaterial({ color: '#7f9cc4', transparent: true, opacity: 0.09, depthWrite: false, side: THREE.DoubleSide })
       : new THREE.MeshStandardMaterial({ color: st.color, emissive: st.color, emissiveIntensity: 0.05,
-          transparent: true, opacity: 0.75, roughness: 0.5 });
-    meshes[name] = new THREE.Mesh(g, m);
-    group.add(meshes[name]);
+          transparent: true, opacity: 0.75, roughness: 0.5 }));
+    const f = name === 'brain' ? rightHalf(d) : d.f;
+    meshes[name] = [true, false].map((mirror) => {
+      const m = new THREE.Mesh(mk(d.v, f, mirror), material());
+      group.add(m);
+      return m;
+    });
   }
-  const box = new THREE.Box3().setFromObject(meshes.brain || group);
+  const box = new THREE.Box3().setFromObject(group);
   const center = box.getCenter(new THREE.Vector3());
   group.position.sub(center);
   const size = box.getSize(new THREE.Vector3()).length();
-  cam.position.set(0, size * 0.25, -size * 1.45);   // önden (anterior), biraz yukarıdan
+  cam.position.set(0, size * 0.2, -size * 1.25);   // önden (anterior), biraz yukarıdan
   cam.lookAt(0, 0, 0);
   function resize() {
     const w = cv.clientWidth, h = cv.clientHeight;
@@ -499,12 +522,13 @@ const brainView = (() => {
     cam.updateProjectionMatrix();
   }
   return {
-    meshes, resize,
+    meshes, resize, camera: cam,
+    /** act: bölge → [sol, sağ] aktivite (0–1) */
     render(t, act) {
-      group.rotation.y = Math.sin(t * 0.25) * 0.6;
+      group.rotation.y = Math.sin(t * 0.25) * 0.45;
       for (const [k, v] of Object.entries(act)) {
-        const m = meshes[k];
-        if (m) m.material.emissiveIntensity = 0.05 + 1.6 * v;
+        const pair = meshes[k];
+        if (pair) pair.forEach((m, side) => { m.material.emissiveIntensity = 0.05 + 1.6 * v[side]; });
       }
       r.render(s, cam);
     },
@@ -528,7 +552,24 @@ $('prefs').innerHTML = PREF_ORDER.map((o) => `
 const maxSeen = { AL: 0.05, LN: 0.05, LH: 0.02, MB: 0.05, LO: 0.05 };
 const smooth = { AL: 0, LN: 0, LH: 0, MB: 0, LO: 0, GF: 0, PVLP: 0, TH: 0 };
 
+// Mini beyin: yarıküre başına [sol, sağ] aktivite (ölçek iki yan için ortak)
+const hemiAct = { AL: [0, 0], LH: [0, 0], MB: [0, 0], LO: [0, 0], GF: [0, 0] };
+const hemiMax = { AL: 0.05, LH: 0.02, MB: 0.05, LO: 0.05 };
+
 function updatePanel(panel) {
+  // Yarıküre verisi yoksa (ör. eski bir beyin modülü) iki yana ortalama yazılır
+  const H = panel.hemi ?? Object.fromEntries(['AL', 'LH', 'MB', 'LO', 'GF'].map((k) => {
+    const v = { AL: panel.AL, LH: panel.LH, MB: panel.MB, LO: panel.LO, GF: panel.GF }[k];
+    return [k, [v, v]];
+  }));
+  for (const k of ['AL', 'LH', 'MB', 'LO']) {
+    const v = H[k];
+    hemiMax[k] = Math.max(v[0], v[1], hemiMax[k] * 0.9995);
+    for (const side of [0, 1]) hemiAct[k][side] += (v[side] / hemiMax[k] - hemiAct[k][side]) * 0.25;
+  }
+  for (const side of [0, 1]) {
+    hemiAct.GF[side] += (Math.min(1, H.GF[side] / brain.p.gfTheta) - hemiAct.GF[side]) * 0.35;
+  }
   for (const k of ['AL', 'LN', 'LH', 'MB', 'LO']) {
     maxSeen[k] = Math.max(panel[k], maxSeen[k] * 0.9995);
     smooth[k] += (panel[k] / maxSeen[k] - smooth[k]) * 0.25;
@@ -949,7 +990,8 @@ function frame(now) {
   controls.update();
   renderer.render(scene, camera);
 
-  const act = { AL: smooth.AL, LH: smooth.LH, MB: smooth.MB, LO: smooth.LO, LOP: smooth.LO * 0.7, PVLP: smooth.PVLP };
+  const act = { AL: hemiAct.AL, LH: hemiAct.LH, MB: hemiAct.MB, LO: hemiAct.LO, LOP: hemiAct.LO.map((v) => v * 0.7),
+    PVLP: hemiAct.GF.map((v, side) => Math.max(v, hemiAct.LO[side] * 0.5)) };
   if ($('brain3d').clientWidth > 0) brainView.render(t, act);
   requestAnimationFrame(frame);
 }

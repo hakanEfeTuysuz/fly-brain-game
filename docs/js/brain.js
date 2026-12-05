@@ -405,12 +405,23 @@ export class FlyBrain {
       o.mb = p.mbMax * Math.tanh((o.mb * p.mbGain * n.mbon / 2 / this.nValMbon[s]) / p.mbMax);
       o.valence = o.lh + o.mb;
     }
+    // Yarıküre başına aktivite (0 = sol, 1 = sağ): mini beyin panelinde iki yan ayrı parlar
+    const bySide = (vals, sides, fn = (v) => v) => {
+      const acc = [0, 0], cnt = [0, 0];
+      for (let i = 0; i < vals.length; i++) { acc[sides[i]] += fn(vals[i]); cnt[sides[i]]++; }
+      return acc.map((a, k) => (cnt[k] ? a / cnt[k] : 0));
+    };
     return {
       sides: out, kc, lh: (out[0].lh + out[1].lh) / 2, mb: (out[0].mb + out[1].mb) / 2,
       valence: (out[0].valence + out[1].valence) / 2,
       intensity: mean(pn), lhActivity: mean(lh), kcFraction: kcActive / n.kc,
       mbonActivity: mean(mbon), thermo: this.thermoPN.length ? thermo / this.thermoPN.length : 0,
       lnActivity: mean(state.ln),
+      hemi: {
+        AL: bySide(pn, side.pn),
+        LH: bySide(lh, side.lh),
+        MB: bySide(kc, side.kc, (v) => (v > 0 ? 1 : 0)),
+      },
     };
   }
 
@@ -521,12 +532,17 @@ export class FlyBrain {
     const evade = [0, 0];
     const cnt = [0, 0];
     let gf = 0;
+    const gfSide = [0, 0];
     for (let j = 0; j < n.dn; j++) {
-      if (this.gf.includes(j)) { gf = Math.max(gf, dn[j]); continue; }
+      if (this.gf.includes(j)) {
+        gf = Math.max(gf, dn[j]);
+        gfSide[this.side.dn[j]] = Math.max(gfSide[this.side.dn[j]], dn[j]);
+        continue;
+      }
       evade[this.side.dn[j]] += relu(dn[j]);
       cnt[this.side.dn[j]]++;
     }
-    return { lc, dn, gf, evade: evade.map((v, s) => (cnt[s] ? v / cnt[s] : 0)), sideAct,
+    return { lc, dn, gf, gfSide, evade: evade.map((v, s) => (cnt[s] ? v / cnt[s] : 0)), sideAct,
              lcActivity: mean(lc) };
   }
 
@@ -570,6 +586,8 @@ export class FlyBrain {
         AL: ev.intensity, LH: ev.lhActivity, MB: ev.kcFraction, LO: eye.lcActivity,
         GF: eye.gf, lh: ev.lh, mb: ev.mb, evade: (eye.evade[0] + eye.evade[1]) / 2,
         TH: ev.thermo, LN: ev.lnActivity,
+        // [sol, sağ] yarıküre
+        hemi: { ...ev.hemi, LO: eye.sideAct, GF: eye.gfSide },
       },
     };
   }

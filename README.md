@@ -21,7 +21,7 @@ Gerçek bir meyve sineği (*Drosophila melanogaster*) beyninin bağlantı harita
 | 📊 **Özet** | Oyunu duraklatır: süre, yenen meyveler, kaçışlar ve sineğin **ne öğrendiği** (her kokuya tercihinin başlangıçtan bu yana değişimi). Enerji bitince kendiliğinden açılır. |
 | ↺ | Yeni sinek: hafıza sıfırlanır, doğuştan tercihler aynı kalır. |
 
-Sağdaki **beyin paneli** o an çalışan bölgeleri gerçek 3D şekilleriyle gösterir. Her meyve için sineğin **doğuştan** (Lateral Horn) ve **öğrenilmiş** (Mushroom Body) tercihini de canlı olarak çizer.
+Sağdaki **beyin paneli** o an çalışan bölgeleri gerçek 3D şekilleriyle, **iki yarıküre ayrı ayrı** gösterir. Panel önden görünümdür: sineğin sağı ekranın solundadır. Sinek sol anteniyle daha güçlü koku alınca sol Antennal Lobe, sağdan gelen terliği görünce sağ lobula ve sağ Giant Fiber parlar. Bu sol/sağ ayrımı beyin modelinin kendisinden gelir. Bölge şekilleri hemibrain'in sağ yarıküresinden alınır. Sol yarıküre, beynin orta hattına göre aynalanarak çizilir; orta hat, merkezi kompleks yapılarının (EB, FB, PB) merkezinden hesaplanır ve üçü ~1 µm içinde uyuşur. Her meyve için sineğin **doğuştan** (Lateral Horn) ve **öğrenilmiş** (Mushroom Body) tercihini de canlı olarak çizer.
 
 <img src="docs/screenshot-ozet.jpg" alt="Oyun sonu özeti: sinek zehirli mersinden kaçınmayı öğrenmiş, öğrenme diğer meyvelere kısmen genellemiş" width="520">
 
@@ -124,11 +124,11 @@ Gerçekçiliği artırmak için sıradaki adımlar:
 ## Testler: beyin gerçekten bir şey yapıyor mu?
 
 ```bash
-npm test             # 25 testin tamamı (~7-8 dk; uzun oyun simülasyonları dahil)
+npm test             # 26 testin tamamı (~7-8 dk; uzun oyun simülasyonları dahil)
 npm run test:hizli   # yalnızca beyin modeli testleri (~10 sn)
 ```
 
-Testler her push'ta GitHub Actions ile otomatik çalışır (yukarıdaki rozet). 25 test hem devreleri hem davranışı doğrular. Oyunun otomatik modunu birebir çalıştıran uzun testler de dahildir (`tests/game.test.mjs`). Örnekler:
+Testler her push'ta GitHub Actions ile otomatik çalışır (yukarıdaki rozet). 26 test hem devreleri hem davranışı doğrular. Oyunun otomatik modunu birebir çalıştıran uzun testler de dahildir (`tests/game.test.mjs`). Örnekler:
 * **Yiyecek arama:** Sinek 8 birim uzaktaki muzu yalnızca koku izleyerek bulur (12 denemede ≥ 11).
 * **Çürük meyve:** Yakınında çürük meyve olsa da ona hiç konmaz.
 * **Öğrenme:** Etrafta yalnızca zehirli mersin varken birkaç lokmadan sonra yemeyi bırakır. Ceza mersini benzer meyvelerden en az 1,5 kat fazla etkiler (kısmi genelleme); muz ödülle eşleşince yeniden çekici olur, mersin ise düşük kalır.
@@ -164,6 +164,8 @@ python prepare/fetch_door.py                                  # → docs/data/od
 echo "NEUPRINT_APPLICATION_CREDENTIALS=token_buraya" > .env   # neuprint.janelia.org → Account → Auth Token
 python prepare/fetch_regions.py                               # → docs/data/regions.json
 ```
+
+**Yeni sürüm yayınlarken:** `docs/index.html` içindeki üç `?v=` değerini aynı yeni tarihe çevir. JS modülleri ve veri dosyaları bu sürüm etiketiyle yüklenir, böylece tarayıcı önbelleği eski ve yeni dosyaları karıştırmaz.
 
 Yerelde çalıştırmak için:
 

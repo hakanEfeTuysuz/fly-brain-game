@@ -52,6 +52,9 @@
     padding: 10px 12px 12px; font-size: 12px; }
   #brain h2 { font-size: 13px; margin: 0 0 2px; display: flex; justify-content: space-between; align-items: center; }
   #brain h3 { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: .6px; margin: 12px 0 6px; }
+  .brainview { position: relative; }
+  .hemi-label { position: absolute; top: 6px; font-size: 10px; color: var(--muted); letter-spacing: .5px; text-transform: uppercase; pointer-events: none; }
+  .hemi-note { position: absolute; bottom: 5px; left: 50%; transform: translateX(-50%); font-size: 10px; color: var(--muted); opacity: .7; pointer-events: none; }
   #brain3d { width: 100%; height: 170px; display: block; border-radius: 8px;
     background: radial-gradient(ellipse at center, #141a24 0%, #070a10 100%); }
   .row { display: grid; grid-template-columns: 10px 1fr 86px; align-items: center; gap: 6px; margin: 4px 0; }
@@ -140,10 +143,15 @@
     #lesions { bottom: 150px; }
   }
 </style>
+<!-- Sürüm etiketi (?v=): yeni sürüm yayınlarken bu dosyadaki üç ?v= değerini (aşağıdaki iki modül ve
+     sayfa sonundaki game.js) aynı yeni tarihe çevir. Tarayıcı önbelleği eski ve yeni modülleri
+     karıştırmasın diye JS modülleri ve veri dosyaları (game.js içinden) bu etiketle yüklenir. -->
 <script type="importmap">
 { "imports": {
   "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
-  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/",
+  "./js/brain.js": "./js/brain.js?v=2026-12-05",
+  "./js/world.js": "./js/world.js?v=2026-12-05"
 } }
 </script>
 </head>
@@ -164,7 +172,12 @@
 
 <aside id="brain" class="panel">
   <h2>🧠 Beyin <span class="legend" title="Devre: FlyWire tam beyin (iki yarıküre). Bölge şekilleri: hemibrain sağ yarıküre.">FlyWire devresi</span></h2>
-  <canvas id="brain3d"></canvas>
+  <div class="brainview">
+    <canvas id="brain3d" aria-label="İki yarıküreli mini beyin: aktif bölgeler parlar"></canvas>
+    <span class="hemi-label" style="left:8px">Sağ</span>
+    <span class="hemi-label" style="right:8px">Sol</span>
+    <span class="hemi-note">önden görünüm</span>
+  </div>
   <h3>Devre aktivitesi</h3>
   <div id="activity"></div>
   <h3>Kokulara karşı tercih</h3>
@@ -247,6 +260,6 @@
   </div>
 </div>
 
-<script type="module" src="js/game.js"></script>
+<script type="module" src="js/game.js?v=2026-12-05"></script>
 </body>
 </html>
