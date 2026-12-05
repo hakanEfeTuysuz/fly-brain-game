@@ -5,6 +5,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
 <title>Sinek Beyni Oyunu</title>
 <meta name="description" content="Gerçek meyve sineği connectome'u (FlyWire tam beyin) ile çalışan bir beyin modeli 3D bahçede meyve topluyor, zehirli meyveden kaçınmayı öğreniyor ve terliklerden kaçıyor.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Sinek Beyni Oyunu — gerçek connectome ile çalışan meyve sineği">
+<meta property="og:description" content="13.183 gerçek nöron ve 2,8 milyon sinapstan kurulan bir sinek beyni 3D bahçede meyve topluyor, zehirden kaçınmayı öğreniyor ve terliklerden kaçıyor.">
+<meta property="og:image" content="https://hakanefetuysuz.github.io/fly-brain-game/screenshot.jpg">
+<meta property="og:url" content="https://hakanefetuysuz.github.io/fly-brain-game/">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🪰</text></svg>">
 <style>
   :root {
@@ -96,6 +102,31 @@
   #intro .meta { font-size: 12px; color: var(--muted); }
   a { color: var(--accent); }
   #brain-toggle { display: none; }
+  button:focus-visible, select:focus-visible, a:focus-visible, input:focus-visible {
+    outline: 2px solid var(--accent); outline-offset: 2px; }
+
+  /* Özet / bitkinlik ekranı */
+  #summary { position: fixed; inset: 0; display: none; place-items: center; background: rgba(5,7,13,.6); z-index: 9; padding: 16px; }
+  #summary.open { display: grid; }
+  #summary .card { width: min(520px, 100%); padding: 20px 22px; font-size: 14px; line-height: 1.45; }
+  #summary h2 { margin: 0 0 4px; font-size: 20px; }
+  #summary p { margin: 4px 0 12px; color: #cfd6dd; }
+  .sum-stats { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin-bottom: 14px; }
+  .sum-stats div { background: rgba(255,255,255,.05); border: 1px solid var(--line); border-radius: 8px; padding: 6px 4px; text-align: center; }
+  .sum-stats b { display: block; font-size: 18px; font-variant-numeric: tabular-nums; }
+  .sum-stats span { font-size: 11px; color: var(--muted); }
+  #sum-table { width: 100%; border-collapse: collapse; font-size: 13px; margin-bottom: 10px; }
+  #sum-table th { text-align: left; color: var(--muted); font-weight: 500; font-size: 11px; text-transform: uppercase; letter-spacing: .4px; padding: 4px; }
+  #sum-table td { padding: 4px; border-top: 1px solid var(--line); font-variant-numeric: tabular-nums; }
+  #sum-table td.down { color: var(--bad); }
+  #sum-table td.up { color: var(--good); }
+  .sum-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+  .sum-actions .primary { background: var(--accent); border-color: var(--accent); color: #04101f; font-weight: 700; }
+  @media (max-width: 760px) { .sum-stats { grid-template-columns: repeat(3, 1fr); } }
+
+  @media (prefers-reduced-motion: reduce) {
+    .float, .gf-flash, #log li { animation: none !important; }
+  }
 
   @media (max-width: 760px) {
     #hud { padding: 8px 10px; min-width: 0; }
@@ -153,23 +184,38 @@
 </div>
 
 <div id="toolbar" class="panel">
-  <button data-fruit="muz" class="on" title="Muz koy: zemine tıkla (kısayol 1)">🍌</button>
-  <button data-fruit="elma" title="Elma koy (kısayol 2)">🍎</button>
-  <button data-fruit="cilek" title="Çilek koy (kısayol 3)">🍓</button>
-  <button data-fruit="mersin" title="Zehirli mersin koy (kısayol 4)">🫐</button>
-  <button data-fruit="curuk" title="Çürük meyve koy (kısayol 5)">🤢</button>
+  <button data-fruit="muz" class="on" title="Muz koy: zemine tıkla (kısayol 1)" aria-label="Muz seç">🍌</button>
+  <button data-fruit="elma" title="Elma koy (kısayol 2)" aria-label="Elma seç">🍎</button>
+  <button data-fruit="cilek" title="Çilek koy (kısayol 3)" aria-label="Çilek seç">🍓</button>
+  <button data-fruit="mersin" title="Zehirli mersin koy (kısayol 4)" aria-label="Zehirli mersin seç">🫐</button>
+  <button data-fruit="curuk" title="Çürük meyve koy (kısayol 5)" aria-label="Çürük meyve seç">🤢</button>
   <span class="sep"></span>
   <button id="throw" title="Terlik at (Boşluk)">🥿 Terlik at</button>
   <button id="auto" class="on" title="Meyve ve terlikler kendiliğinden gelsin">🔁 Otomatik</button>
   <button id="lesion-btn" class="danger">🔬 Lezyon</button>
-  <select id="map" title="Harita">
+  <select id="map" title="Harita" aria-label="Harita seç">
     <option value="gunduz">🌞 Gündüz</option>
     <option value="gece">🌙 Gece</option>
     <option value="sicak">🔥 Sıcak</option>
   </select>
   <button id="cam" title="Kamera modu">🎥 Takip</button>
-  <button id="brain-toggle">🧠</button>
-  <button id="reset" title="Yeniden başla">↺</button>
+  <button id="brain-toggle" title="Beyin paneli" aria-label="Beyin panelini aç/kapat">🧠</button>
+  <button id="summary-btn" title="Oyun özeti: ne öğrendi?" aria-label="Oyun özeti">📊</button>
+  <button id="reset" title="Yeni sinek (hafıza sıfırlanır)" aria-label="Yeni sinek">↺</button>
+</div>
+
+<div id="summary" role="dialog" aria-modal="true" aria-labelledby="sum-title">
+  <div class="card panel">
+    <h2 id="sum-title">📊 Oyun özeti</h2>
+    <p id="sum-sub"></p>
+    <div id="sum-stats" class="sum-stats"></div>
+    <table id="sum-table"></table>
+    <p id="sum-lesson"></p>
+    <div class="sum-actions">
+      <button id="sum-continue" class="primary">▶ Devam et</button>
+      <button id="sum-new">↺ Yeni sinek</button>
+    </div>
+  </div>
 </div>
 
 <div id="intro">

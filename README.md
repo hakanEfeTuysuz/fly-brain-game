@@ -18,9 +18,14 @@ Gerçek bir meyve sineği (*Drosophila melanogaster*) beyninin bağlantı harita
 | 🤢 **Çürük meyve** | Kokusu (geosmin + CO2) **doğuştan** iticidir; sinek hiç konmaz. |
 | 🥿 **Terlik at** (Boşluk) | Yaklaşan terliği gören LC4 / LPLC2 nöronları **Giant Fiber**'ı ateşler, sinek sıçrar. |
 | 🔬 **Lezyon** | Devreleri tek tek kapat: Giant Fiber, Lateral Horn, Mushroom Body öğrenmesi, görme, sıcaklık algısı. |
+| 📊 **Özet** | Oyunu duraklatır: süre, yenen meyveler, kaçışlar ve sineğin **ne öğrendiği** (her kokuya tercihinin başlangıçtan bu yana değişimi). Enerji bitince kendiliğinden açılır. |
 | ↺ | Yeni sinek: hafıza sıfırlanır, doğuştan tercihler aynı kalır. |
 
 Sağdaki **beyin paneli** o an çalışan bölgeleri gerçek 3D şekilleriyle gösterir. Her meyve için sineğin **doğuştan** (Lateral Horn) ve **öğrenilmiş** (Mushroom Body) tercihini de canlı olarak çizer.
+
+<img src="docs/screenshot-ozet.jpg" alt="Oyun sonu özeti: sinek zehirli mersinden kaçınmayı öğrenmiş, öğrenme diğer meyvelere kısmen genellemiş" width="520">
+
+*Özet ekranı: bu sinek zehirli mersini yiyince ceza dopamini mersini itici yaptı (+1,8 → −0,3). Benzer kokulu meyvelere de kısmen genelleşti.*
 
 ## 🗺️ Haritalar: ortam beyni nasıl etkiler?
 
@@ -181,6 +186,15 @@ python -m http.server 8000 --directory docs                   # → http://local
 ## İlgili proje
 
 [**fly-connectome-viz**](https://github.com/hakanEfeTuysuz/fly-connectome-viz): Hemibrain veri setinden 8 beyin bölgesinin interaktif 3D atlası ([canlı](https://hakanefetuysuz.github.io/fly-connectome-viz/)).
+
+## Lisans ve atıf
+
+* **Kod:** [MIT](LICENSE).
+* **Veri:** Kendi lisanslarıyla kullanılır.
+  * FlyWire connectome'u: [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/). Ticari olmayan kullanım içindir.
+  * DoOR'dan türetilen koku profilleri (`docs/data/odors.json`): [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).
+  * Hemibrain bölge şekilleri: CC-BY.
+* **Atıf:** Bu projeyi kullanırsan GitHub'daki **"Cite this repository"** düğmesi ([CITATION.cff](CITATION.cff)) hazır atıf metni verir; lütfen kullanılan veri setlerine de atıf yap.
 
 ## Veri kaynağı ve kaynaklar
 

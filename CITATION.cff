@@ -1,0 +1,47 @@
+cff-version: 1.2.0
+message: "Bu yazılımı kullanırsanız lütfen aşağıdaki gibi atıf yapın; kullanılan veri setlerine de ayrıca atıf yapın (README)."
+title: "Sinek Beyni Oyunu: FlyWire connectome'u ile çalışan Drosophila beyin modeli"
+type: software
+authors:
+  - family-names: "Tüysüz"
+    given-names: "Hakan Efe"
+repository-code: "https://github.com/hakanEfeTuysuz/fly-brain-game"
+url: "https://hakanefetuysuz.github.io/fly-brain-game/"
+license: MIT
+keywords:
+  - connectome
+  - drosophila
+  - computational neuroscience
+  - flywire
+  - mushroom body
+references:
+  - type: article
+    title: "Neuronal wiring diagram of an adult brain"
+    authors:
+      - family-names: "Dorkenwald"
+        given-names: "Sven"
+      - name: "FlyWire Consortium"
+    journal: "Nature"
+    volume: 634
+    year: 2024
+    doi: "10.1038/s41586-024-07558-y"
+  - type: article
+    title: "Whole-brain annotation and multi-connectome cell typing of Drosophila"
+    authors:
+      - family-names: "Schlegel"
+        given-names: "Philipp"
+    journal: "Nature"
+    volume: 634
+    year: 2024
+    doi: "10.1038/s41586-024-07686-5"
+  - type: article
+    title: "DoOR 2.0 - Comprehensive mapping of Drosophila melanogaster odorant responses"
+    authors:
+      - family-names: "Münch"
+        given-names: "Daniel"
+      - family-names: "Galizia"
+        given-names: "C. Giovanni"
+    journal: "Scientific Reports"
+    volume: 6
+    year: 2016
+    doi: "10.1038/srep21841"

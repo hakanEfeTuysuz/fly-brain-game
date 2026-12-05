@@ -26,8 +26,10 @@ $('n-neurons').textContent = nNeurons.toLocaleString('tr-TR');
 $('n-edges').textContent = `${(nSynapses / 1e6).toLocaleString('tr-TR', { maximumFractionDigits: 1 })} milyon`;
 
 let brain = new FlyBrain(brainData);
-// Konsoldan inceleme/test için: __sinek.world().fly, __sinek.brain().preference('muz')
-globalThis.__sinek = { world: () => world, brain: () => brain, fruitMeshes: () => fruitMeshes };
+// Konsoldan inceleme/test için (yalnızca ?debug ile): __sinek.world().fly, __sinek.brain().preference('muz')
+if (new URLSearchParams(location.search).has('debug')) {
+  globalThis.__sinek = { world: () => world, brain: () => brain, fruitMeshes: () => fruitMeshes };
+}
 const BRAIN_DEFAULTS = { ...brain.p };
 let currentMap = new URLSearchParams(location.search).get('harita') in MAPS
   ? new URLSearchParams(location.search).get('harita') : 'gunduz';
@@ -653,6 +655,7 @@ $('throw').addEventListener('click', throwSlipper);
 const FRUIT_KEYS = ['muz', 'elma', 'cilek', 'mersin', 'curuk'];
 addEventListener('keydown', (e) => {
   if (e.target instanceof HTMLInputElement || e.target instanceof HTMLSelectElement) return;
+  if (summaryOpen || $('intro')) return;   // özet/giriş ekranı açıkken oyun tuşları çalışmaz
   if (e.code === 'Space') { e.preventDefault(); throwSlipper(); return; }
   const i = Number(e.key) - 1;
   if (i >= 0 && i < FRUIT_KEYS.length) document.querySelector(`[data-fruit="${FRUIT_KEYS[i]}"]`)?.click();
@@ -686,7 +689,8 @@ document.querySelectorAll('[data-lesion]').forEach((cb) => cb.addEventListener('
   log(`🔬 ${cb.checked ? 'Lezyon' : 'Geri açıldı'}: ${label}`);
 }));
 
-$('reset').addEventListener('click', () => {
+$('reset').addEventListener('click', resetFly);
+function resetFly() {
   // Yeni dünyada meyve/terlik numaraları yeniden 1'den başlar: eski modeller temizlenmezse
   // aynı numara ve türdeki yeni meyve ekranda eskisinin konumunda görünürdü.
   for (const m of fruitMeshes.values()) scene.remove(m.mesh, m.plume);
@@ -699,8 +703,78 @@ $('reset').addEventListener('click', () => {
   buildHotStones();
   seedFruits();
   $('log').innerHTML = '';
+  naivePrefs = snapshotPrefs();
   log('↺ Yeni sinek: hafızası boş, doğuştan tercihleri aynı');
+}
+
+// ----------------------------------------------------------------------------
+// Özet / bitkinlik ekranı: oyunda ne oldu, beyin ne öğrendi?
+// ----------------------------------------------------------------------------
+let naivePrefs = null;   // sineğin oyuna başladığı andaki tercihleri (öğrenmeyi ölçmek için)
+let summaryOpen = false;
+
+function snapshotPrefs() {
+  return Object.fromEntries(PREF_ORDER.map((o) => [o, brain.preference(o).total]));
+}
+
+const fmt = (v) => (v >= 0 ? '+' : '−') + Math.abs(v).toFixed(1);
+
+function openSummary(exhausted) {
+  running = false;
+  summaryOpen = true;
+  const s = world.stats;
+  const now = snapshotPrefs();
+  const secs = Math.round(world.time);
+  const rows = PREF_ORDER.map((o) => {
+    const d = now[o] - (naivePrefs?.[o] ?? now[o]);
+    const cls = d < -0.3 ? 'down' : d > 0.3 ? 'up' : '';
+    return `<tr><td>${FRUITS[o].emoji} ${FRUITS[o].label}</td><td>${fmt(naivePrefs?.[o] ?? now[o])}</td>
+      <td>${fmt(now[o])}</td><td class="${cls}">${d >= 0 ? '▲' : '▼'} ${Math.abs(d).toFixed(1)}</td></tr>`;
+  }).join('');
+  const biggest = PREF_ORDER.reduce((a, o) => {
+    const d = now[o] - (naivePrefs?.[o] ?? now[o]);
+    return Math.abs(d) > Math.abs(a.d) ? { o, d } : a;
+  }, { o: null, d: 0 });
+  let lesson = 'Henüz belirgin bir şey öğrenmedi: tercihleri doğuştan geldiği gibi.';
+  if (biggest.o && Math.abs(biggest.d) > 0.3) {
+    lesson = biggest.d < 0
+      ? `En büyük değişiklik <b>${FRUITS[biggest.o].label}</b> kokusunda: <b>ceza dopamini</b> (PPL1) Mushroom Body'de bu kokuyu itici yaptı.`
+      : `En büyük değişiklik <b>${FRUITS[biggest.o].label}</b> kokusunda: <b>ödül dopamini</b> (PAM) bu kokuyu daha çekici yaptı.`;
+  }
+  $('sum-title').textContent = exhausted ? '🪫 Sinek bitkin düştü' : '📊 Oyun özeti';
+  $('sum-sub').textContent = exhausted
+    ? 'Enerjisi tükendi. Bu oyunda beyni şunları yaşadı:'
+    : 'Oyun duraklatıldı. Şu ana kadar:';
+  $('sum-stats').innerHTML = `
+    <div><b>${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}</b><span>süre</span></div>
+    <div><b>${s.good}</b><span>😋 iyi meyve</span></div>
+    <div><b>${s.poison + s.rotten}</b><span>🤢 zehir/çürük</span></div>
+    <div><b>${s.escapes}</b><span>⚡ kaçış</span></div>
+    <div><b>${s.hits}</b><span>🥿 isabet</span></div>`;
+  $('sum-table').innerHTML = `<tr><th>Koku</th><th>Başta</th><th>Şimdi</th><th>Değişim</th></tr>${rows}`;
+  $('sum-lesson').innerHTML = lesson;
+  $('sum-continue').textContent = exhausted ? '🔋 Aynı sinekle devam (hafıza korunur)' : '▶ Devam et';
+  $('summary').classList.add('open');
+  $('sum-continue').focus();
+}
+
+function closeSummary() {
+  $('summary').classList.remove('open');
+  summaryOpen = false;
+  running = true;
+  last = performance.now();
+}
+
+$('sum-continue').addEventListener('click', () => {
+  if (world.fly.energy <= 0) {
+    world.fly.energy = 60;
+    log('🔋 Sinek dinlendi (+60 enerji). Hafızası korunuyor.');
+  }
+  closeSummary();
 });
+$('sum-new').addEventListener('click', () => { resetFly(); closeSummary(); });
+$('summary-btn').addEventListener('click', () => { if (!$('intro') && !summaryOpen) openSummary(false); });
+addEventListener('keydown', (e) => { if (e.key === 'Escape' && summaryOpen) closeSummary(); });
 
 function seedFruits() {
   for (const t of ['muz', 'elma', 'cilek', 'muz', 'mersin', 'mersin', 'curuk']) world.randomFruit(t);
@@ -780,6 +854,7 @@ function frame(now) {
     $('s-escapes').textContent = s.escapes;
     $('s-hits').textContent = s.hits;
     $('energy').style.width = `${world.fly.energy}%`;
+    if (world.fly.energy <= 0 && !summaryOpen) openSummary(true);
   }
   syncMeshes();
 
@@ -884,6 +959,7 @@ $('start').disabled = false;
 $('start').textContent = 'Başla';
 $('start').addEventListener('click', () => {
   $('intro').remove();
+  naivePrefs = snapshotPrefs();
   running = true;
   last = performance.now();
   log('🪰 Sinek uyandı. Kokuları izliyor…');
