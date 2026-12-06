@@ -119,7 +119,7 @@ function mulberry32(seed) {
 }
 
 function decode(b64, Type) {
-  const bin = typeof atob === 'function' ? atob(b64) : Buffer.from(b64, 'base64').toString('binary');
+  const bin = atob(b64); // tarayıcıda ve Node ≥ 16'da yerleşik
   const bytes = new Uint8Array(bin.length);
   for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
   return new Type(bytes.buffer);
@@ -181,8 +181,6 @@ function solve(A, b) {
   }
   return x;
 }
-
-const SIDES = ['left', 'right'];
 
 export class FlyBrain {
   constructor(data, params = {}) {

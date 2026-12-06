@@ -1,6 +1,9 @@
-neuprint-python
-pandas
-numpy
-pyarrow
-python-dotenv
-flybrains
+# Veri hazırlama betikleri (prepare/) için. Oyunun kendisi Python gerektirmez.
+# Sürümler, docs/data/ dosyalarının birebir yeniden üretildiği ortamdan alınmıştır
+# (Python 3.10, 2026-12-06: fetch_flywire.py ve fetch_door.py aynı çıktıyı verir).
+numpy==2.2.6
+pandas==2.3.3
+pyarrow==25.0.1
+# yalnızca fetch_regions.py (hemibrain bölge yüzeyleri, neuPrint jetonu gerekir)
+neuprint-python==0.6.3
+python-dotenv==1.2.3

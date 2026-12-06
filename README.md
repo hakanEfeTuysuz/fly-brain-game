@@ -154,12 +154,14 @@ Gerçekçiliği artırmak için sıradaki adımlar:
 ## Testler: beyin gerçekten bir şey yapıyor mu?
 
 ```bash
-npm test             # 28 testin tamamı (~7-8 dk; uzun oyun simülasyonları dahil)
-npm run test:hizli   # yalnızca beyin modeli testleri (~10 sn)
+npm install          # bir kez: geliştirme araçları (ESLint)
+npm test             # 32 testin tamamı (~3-4 dk; uzun oyun simülasyonları dahil)
+npm run test:hizli   # beyin modeli, özet, sürüm ve deney testleri (~30 sn)
+npm run lint         # ESLint: tanımsız değişken, kullanılmayan kod gibi hatalar
 npm run karsilastir  # deneylerle sayısal karşılaştırma raporu
 ```
 
-Testler her push'ta GitHub Actions ile otomatik çalışır (yukarıdaki rozet). 28 test hem devreleri hem davranışı doğrular. Oyunun otomatik modunu birebir çalıştıran uzun testler de dahildir (`tests/game.test.mjs`). Örnekler:
+Testler her push'ta GitHub Actions ile otomatik çalışır (yukarıdaki rozet): önce lint ve sürüm etiketi kontrolü, sonra testler. 32 test hem devreleri hem davranışı doğrular. Birbirinden bağımsız simülasyonlar (farklı tohumlar ve haritalar) `tests/parallel.mjs` ile ayrı worker thread'lerde aynı anda çalışır; sonuçlar seri çalıştırmayla birebir aynıdır. Oyunun otomatik modunu birebir çalıştıran uzun testler de dahildir (`tests/game.test.mjs`). Örnekler:
 * **Yiyecek arama:** Sinek 8 birim uzaktaki muzu yalnızca koku izleyerek bulur (12 denemede ≥ 11).
 * **Çürük meyve:** Yakınında çürük meyve olsa da ona hiç konmaz.
 * **Öğrenme:** Etrafta yalnızca zehirli mersin varken birkaç lokmadan sonra yemeyi bırakır. Ceza mersini benzer meyvelerden en az 1,5 kat fazla etkiler (kısmi genelleme); muz ödülle eşleşince yeniden çekici olur, mersin ise düşük kalır.
@@ -196,7 +198,9 @@ echo "NEUPRINT_APPLICATION_CREDENTIALS=token_buraya" > .env   # neuprint.janelia
 python prepare/fetch_regions.py                               # → docs/data/regions.json
 ```
 
-**Yeni sürüm yayınlarken:** `docs/index.html` içindeki üç `?v=` değerini aynı yeni tarihe çevir. JS modülleri ve veri dosyaları bu sürüm etiketiyle yüklenir, böylece tarayıcı önbelleği eski ve yeni dosyaları karıştırmaz.
+**Yeni sürüm yayınlarken:** `npm run surum` çalıştır. JS modülleri ve veri dosyaları `?v=` sürüm etiketiyle yüklenir, böylece tarayıcı önbelleği eski ve yeni dosyaları karıştırmaz. Etiket, `docs/js/` ve `docs/data/` içeriğinin özetidir (SHA-256): dosyalar değişince kendiliğinden değişir. Unutulursa testler ve CI hata verir.
+
+Python paket sürümleri `requirements.txt` içinde sabitlenmiştir. Bu sürümlerle `fetch_flywire.py` ve `fetch_door.py`, repodaki veri dosyalarını (tarih alanı dışında) birebir yeniden üretir.
 
 Yerelde çalıştırmak için:
 
@@ -210,11 +214,18 @@ python -m http.server 8000 --directory docs                   # → http://local
 |---|---|
 | `docs/js/brain.js` | Beyin modeli: koku, öğrenme, görme ve kaçış devreleri (DOM'suz; tarayıcı + Node) |
 | `docs/js/world.js` | Dünya: sineğin bedeni, koku alanı, gözün gördükleri, meyveler, terlikler |
-| `docs/js/game.js` | Three.js 3D sahne, beyin paneli, kullanıcı etkileşimi |
+| `docs/js/game.js` | Giriş noktası: veriyi yükler, kullanıcı etkileşimi ve oyun döngüsü |
+| `docs/js/scene.js` | Three.js sahnesi, ışıklar ve harita görselleri (gece, sıcak) |
+| `docs/js/models.js` | Sinek, meyve, koku bulutu ve terlik modelleri |
+| `docs/js/brainview.js` | Mini beyin: iki yarıküreli bölge yüzeyleri |
+| `docs/js/panel.js` | Aktivite çubukları, koku tercihleri, olay günlüğü |
+| `docs/js/summary.js` | Oyun özeti: beyin ne öğrendi? (DOM'suz hesap kısmı testlenir) |
+| `docs/js/autoplay.js` | Otomatik mod; oyun ve uzun testler aynı kodu kullanır |
 | `prepare/fetch_flywire.py` | FlyWire tam beyin verisinden devreleri çıkarır |
 | `prepare/fetch_door.py` | DoOR'dan meyve kokularının glomerül profillerini üretir |
 | `prepare/fetch_regions.py` | Mini beyin paneli için hemibrain bölge yüzeyleri |
-| `tests/` | Devre, davranış ve deney karşılaştırma testleri |
+| `tests/` | Devre, davranış ve deney karşılaştırma testleri (`sims.mjs`: ortak simülasyonlar) |
+| `scripts/surum.mjs` | İçerikten sürüm etiketi üretir ve `docs/index.html`'e yazar |
 | `validation/` | Yayınlanmış deneyleri modelde tekrarlayan betik ve sonuç raporu |
 
 ## İlgili proje

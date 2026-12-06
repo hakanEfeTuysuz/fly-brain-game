@@ -3,7 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { FlyBrain, ODOR_NAMES, withOdors } from '../docs/js/brain.js';
+import { FlyBrain, withOdors } from '../docs/js/brain.js';
 
 const data = withOdors(
   JSON.parse(fs.readFileSync(new URL('../docs/data/brain.json', import.meta.url))),

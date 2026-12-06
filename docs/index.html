@@ -143,15 +143,22 @@
     #lesions { bottom: 150px; }
   }
 </style>
-<!-- Sürüm etiketi (?v=): yeni sürüm yayınlarken bu dosyadaki üç ?v= değerini (aşağıdaki iki modül ve
-     sayfa sonundaki game.js) aynı yeni tarihe çevir. Tarayıcı önbelleği eski ve yeni modülleri
-     karıştırmasın diye JS modülleri ve veri dosyaları (game.js içinden) bu etiketle yüklenir. -->
+<!-- Sürüm etiketi (?v=): elle değiştirme. docs/js/ ve docs/data/ içeriğinden üretilir ve
+     `npm run surum` ile yazılır (import map aşağıda, game.js sayfa sonunda). Güncel değilse testler
+     başarısız olur. Tarayıcı önbelleği eski ve yeni modülleri karıştırmasın diye JS modülleri ve
+     veri dosyaları (game.js içinden) bu etiketle yüklenir. -->
 <script type="importmap">
 { "imports": {
   "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
   "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/",
-  "./js/brain.js": "./js/brain.js?v=2026-12-05",
-  "./js/world.js": "./js/world.js?v=2026-12-05"
+  "./js/autoplay.js": "./js/autoplay.js?v=86ce7d68b5",
+  "./js/brain.js": "./js/brain.js?v=86ce7d68b5",
+  "./js/brainview.js": "./js/brainview.js?v=86ce7d68b5",
+  "./js/models.js": "./js/models.js?v=86ce7d68b5",
+  "./js/panel.js": "./js/panel.js?v=86ce7d68b5",
+  "./js/scene.js": "./js/scene.js?v=86ce7d68b5",
+  "./js/summary.js": "./js/summary.js?v=86ce7d68b5",
+  "./js/world.js": "./js/world.js?v=86ce7d68b5"
 } }
 </script>
 </head>
@@ -260,6 +267,6 @@
   </div>
 </div>
 
-<script type="module" src="js/game.js?v=2026-12-05"></script>
+<script type="module" src="js/game.js?v=86ce7d68b5"></script>
 </body>
 </html>
