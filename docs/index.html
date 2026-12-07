@@ -76,16 +76,20 @@
   @keyframes gf { 0% { box-shadow: 0 0 0 0 rgba(255,200,61,.9); } 100% { box-shadow: 0 0 0 18px rgba(255,200,61,0); } }
 
   /* Alt araç çubuğu */
-  #toolbar { left: 50%; bottom: 12px; transform: translateX(-50%); padding: 8px; display: flex;
-    gap: 6px; flex-wrap: wrap; justify-content: center; max-width: calc(100% - 24px); }
+  /* Ortalanmış ve içeriği kadar geniş, ama gerekirse ekranın tamamını kullanabilir. (Eskiden left:50% +
+     translate kullanılıyordu: çubuk ekranın en fazla yarısı genişliğe sığıyor, gereksiz yere satırlara bölünüyordu.) */
+  #toolbar { left: 12px; right: 12px; bottom: 12px; margin-inline: auto; width: fit-content; padding: 8px; display: flex;
+    gap: 6px; flex-wrap: wrap; justify-content: center; }
   button { font: inherit; color: var(--text); background: rgba(255,255,255,.06); border: 1px solid var(--line);
     border-radius: 9px; padding: 7px 10px; cursor: pointer; font-size: 13px; white-space: nowrap; }
   button:hover { background: rgba(255,255,255,.12); }
   button.on { background: rgba(88,166,255,.25); border-color: var(--accent); }
   button.danger.on { background: rgba(255,77,109,.25); border-color: var(--bad); }
   .sep { width: 1px; background: var(--line); margin: 2px 2px; }
-  #lesions { display: none; position: fixed; bottom: 70px; left: 50%; transform: translateX(-50%);
-    padding: 10px 12px; font-size: 13px; width: min(380px, calc(100% - 24px)); }
+  /* --toolbar-h: kontrol çubuğunun gerçek yüksekliği (game.js ölçer; ekran genişliğine göre 1–3 satır) */
+  #lesions { display: none; position: fixed; bottom: calc(var(--toolbar-h, 54px) + 16px); left: 50%; transform: translateX(-50%);
+    padding: 10px 12px; font-size: 13px; width: min(380px, calc(100% - 24px));
+    max-height: calc(100% - var(--toolbar-h, 54px) - 32px); overflow-y: auto; }
   #lesions.open { display: block; }
   #lesions label { display: flex; gap: 8px; align-items: flex-start; padding: 5px 0; cursor: pointer; }
   #lesions small { color: var(--muted); display: block; }
@@ -96,8 +100,10 @@
   @keyframes rise { to { transform: translate(-50%, -260%); opacity: 0; } }
 
   /* Giriş / yükleme */
-  #intro { position: fixed; inset: 0; display: grid; place-items: center; background: rgba(5,7,13,.72); z-index: 10; padding: 16px; }
-  #intro .card { max-width: 560px; padding: 22px 24px; line-height: 1.5; font-size: 14px; }
+  /* Kart ekrandan uzunsa (küçük telefonlar, yatay ekran) kaydırılabilir; margin:auto kısa kartı ortalar
+     ama uzun kartın üstünü ekran dışına taşırmaz (grid/place-items:center bunu yapıyordu). */
+  #intro { position: fixed; inset: 0; display: flex; overflow-y: auto; background: rgba(5,7,13,.72); z-index: 10; padding: 16px; }
+  #intro .card { position: relative; margin: auto; max-width: 560px; padding: 22px 24px; line-height: 1.5; font-size: 14px; }
   #intro h1 { margin: 0 0 6px; font-size: 22px; }
   #intro p { margin: 8px 0; color: #cfd6dd; }
   #intro ul { margin: 8px 0 14px; padding-left: 20px; color: #cfd6dd; }
@@ -109,9 +115,9 @@
     outline: 2px solid var(--accent); outline-offset: 2px; }
 
   /* Özet / bitkinlik ekranı */
-  #summary { position: fixed; inset: 0; display: none; place-items: center; background: rgba(5,7,13,.6); z-index: 9; padding: 16px; }
-  #summary.open { display: grid; }
-  #summary .card { width: min(520px, 100%); padding: 20px 22px; font-size: 14px; line-height: 1.45; }
+  #summary { position: fixed; inset: 0; display: none; overflow-y: auto; background: rgba(5,7,13,.6); z-index: 9; padding: 16px; }
+  #summary.open { display: flex; }
+  #summary .card { position: relative; margin: auto; width: min(520px, 100%); padding: 20px 22px; font-size: 14px; line-height: 1.45; }
   #summary h2 { margin: 0 0 4px; font-size: 20px; }
   #summary p { margin: 4px 0 12px; color: #cfd6dd; }
   .sum-stats { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin-bottom: 14px; }
@@ -131,16 +137,27 @@
     .float, .gf-flash, #log li { animation: none !important; }
   }
 
+  /* Dokunmatik ekran: parmakla rahat basılacak boyut (en az ~40 px) */
+  @media (pointer: coarse) {
+    button, select { min-height: 40px; min-width: 40px; }
+    .kbd { display: none; }   /* klavye kısayolu ipuçları telefonda anlamsız */
+  }
   @media (max-width: 760px) {
     #hud { padding: 8px 10px; min-width: 0; }
     #hud h1 span { display: none; }
     .stats { font-size: 12px; }
-    #brain { top: auto; bottom: 150px; right: 8px; left: 8px; width: auto; max-height: 42%; display: none; }
+    #brain { top: auto; bottom: calc(var(--toolbar-h, 134px) + 16px); right: 8px; left: 8px; width: auto; max-height: 42%; display: none; }
     #brain.open { display: block; }
     #brain-toggle { display: inline-block; }
-    #toolbar { bottom: 8px; padding: 6px; gap: 4px; }
+    #toolbar { left: 8px; right: 8px; bottom: 8px; padding: 6px; gap: 4px; }
     button { padding: 7px 8px; font-size: 12px; }
-    #lesions { bottom: 150px; }
+  }
+  /* Yatay telefon (alçak ekran): beyin paneli sağda dikey bir sütun, skor kutusunu ve sahneyi kapatmaz */
+  @media (max-height: 500px) {
+    #brain { top: 8px; bottom: calc(var(--toolbar-h, 100px) + 16px); left: auto; right: 8px;
+      width: min(320px, 46vw); max-height: none; }
+    #hud { padding: 6px 10px; }
+    #hud .stats { font-size: 11px; }
   }
 </style>
 <!-- Sürüm etiketi (?v=): elle değiştirme. docs/js/ ve docs/data/ içeriğinden üretilir ve
@@ -151,15 +168,15 @@
 { "imports": {
   "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
   "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/",
-  "./js/audio.js": "./js/audio.js?v=6ce553b84e",
-  "./js/autoplay.js": "./js/autoplay.js?v=6ce553b84e",
-  "./js/brain.js": "./js/brain.js?v=6ce553b84e",
-  "./js/brainview.js": "./js/brainview.js?v=6ce553b84e",
-  "./js/models.js": "./js/models.js?v=6ce553b84e",
-  "./js/panel.js": "./js/panel.js?v=6ce553b84e",
-  "./js/scene.js": "./js/scene.js?v=6ce553b84e",
-  "./js/summary.js": "./js/summary.js?v=6ce553b84e",
-  "./js/world.js": "./js/world.js?v=6ce553b84e"
+  "./js/audio.js": "./js/audio.js?v=5a08acdd17",
+  "./js/autoplay.js": "./js/autoplay.js?v=5a08acdd17",
+  "./js/brain.js": "./js/brain.js?v=5a08acdd17",
+  "./js/brainview.js": "./js/brainview.js?v=5a08acdd17",
+  "./js/models.js": "./js/models.js?v=5a08acdd17",
+  "./js/panel.js": "./js/panel.js?v=5a08acdd17",
+  "./js/scene.js": "./js/scene.js?v=5a08acdd17",
+  "./js/summary.js": "./js/summary.js?v=5a08acdd17",
+  "./js/world.js": "./js/world.js?v=5a08acdd17"
 } }
 </script>
 </head>
@@ -247,12 +264,12 @@
     (<a href="https://flywire.ai" target="_blank" rel="noopener">FlyWire</a> tam beyin connectome'u)
     kurulmuş bir beyin modeli yönetiyor: <span id="n-neurons">13.183</span> nöron ve <span id="n-edges">2,8 milyon</span> gerçek sinaps; uyarıcı/baskılayıcı işaretleri nörotransmitter verisinden.</p>
     <ul>
-      <li><b>Zemine tıkla:</b> seçili meyveyi koy (<b>1–5</b> tuşlarıyla meyve seç). Sinek kokuyu iki anteniyle alıp yönelir.</li>
+      <li><b>Zemine tıkla / dokun:</b> seçili meyveyi koy<span class="kbd"> (<b>1–5</b> tuşlarıyla meyve seç)</span>. Sinek kokuyu iki anteniyle alıp yönelir.</li>
       <li><b>🫐 Zehirli mersin</b> güzel kokar ama zehirlidir: sinek bir iki lokmadan sonra ondan kaçınmayı <b>öğrenir</b>.</li>
       <li><b>🤢 Çürük meyve</b>nin kokusu (geosmin) doğuştan iticidir.</li>
-      <li><b>🥿 Terlik at</b> (Boşluk tuşu): yaklaşan terliği gören LC4/LPLC2 nöronları <b>Giant Fiber</b>'ı ateşler, sinek sıçrar.</li>
+      <li><b>🥿 Terlik at</b><span class="kbd"> (Boşluk tuşu)</span>: yaklaşan terliği gören LC4/LPLC2 nöronları <b>Giant Fiber</b>'ı ateşler, sinek sıçrar.</li>
       <li><b>🔬 Lezyon:</b> devreleri tek tek kapatıp ne değiştiğini gör.</li>
-      <li><b>🔊 Ses</b> (M tuşu): kanat vızıltısı gerçek bir sineğin kanat çırpma frekansında (~210 Hz); sıcakta tizleşir, gece serinde pesleşir.</li>
+      <li><b>🔊 Ses</b><span class="kbd"> (M tuşu)</span>: kanat vızıltısı gerçek bir sineğin kanat çırpma frekansında (~210 Hz); sıcakta tizleşir, gece serinde pesleşir.</li>
     </ul>
     <b>Harita seç:</b> <span class="meta">her biri beyni farklı etkiler</span>
     <div class="maps">
@@ -270,6 +287,6 @@
   </div>
 </div>
 
-<script type="module" src="js/game.js?v=6ce553b84e"></script>
+<script type="module" src="js/game.js?v=5a08acdd17"></script>
 </body>
 </html>

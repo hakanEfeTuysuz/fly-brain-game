@@ -182,7 +182,9 @@ const groundPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
 let downAt = null;
 canvas.addEventListener('pointerdown', (e) => { downAt = [e.clientX, e.clientY]; });
 canvas.addEventListener('pointerup', (e) => {
-  if (!downAt || Math.hypot(e.clientX - downAt[0], e.clientY - downAt[1]) > 6) return;
+  // Dokunmada parmak biraz kayar: eşik dokunmatikte daha geniş (daha fazlası kamerayı döndürmektir)
+  const slop = e.pointerType === 'touch' ? 12 : 6;
+  if (!downAt || Math.hypot(e.clientX - downAt[0], e.clientY - downAt[1]) > slop) return;
   const ndc = new THREE.Vector2((e.clientX / innerWidth) * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
   raycaster.setFromCamera(ndc, camera);
   const hit = raycaster.ray.intersectPlane(groundPlane, new THREE.Vector3());
@@ -222,6 +224,12 @@ $('cam').addEventListener('click', () => {
   $('cam').textContent = followCam ? '🎥 Takip' : '🎥 Serbest';
 });
 $('brain-toggle').addEventListener('click', () => { $('brain').classList.toggle('open'); brainView.resize(); });
+// Beyin paneli ve lezyon menüsü kontrol çubuğunun hemen üstünde dursun: çubuğun yüksekliği ekran
+// genişliğine göre 1–3 satır olur, CSS bunu --toolbar-h değişkeninden okur.
+new ResizeObserver(() => {
+  document.documentElement.style.setProperty('--toolbar-h', `${$('toolbar').offsetHeight}px`);
+  brainView.resize();
+}).observe($('toolbar'));
 $('lesion-btn').addEventListener('click', () => $('lesions').classList.toggle('open'));
 
 const LESIONS = {
@@ -327,6 +335,7 @@ resize();
 
 let running = false;
 let acc = 0;
+let stepCost = 5;            // bir beyin+dünya adımının bu cihazdaki ortalama süresi (ms)
 let last = performance.now();
 let prefT = 0;
 const lastFly = new THREE.Vector3().copy(toV3(world.fly.x, world.fly.y, world.fly.h));
@@ -337,13 +346,20 @@ function frame(now) {
   last = now;
   if (running) {
     acc += dt;
+    // Kare başına beyin adımı sayısı, adımın bu cihazdaki süresine göre sınırlanır (~22 ms bütçe).
+    // Yavaş cihazda (ör. telefonda adım 30 ms) geride kalan adımlar telafi edilmeye çalışılmaz:
+    // simülasyon biraz ağır çekimde akar ama görüntü akıcı kalır (aksi halde kare hızı ~10'a düşüyordu).
+    const maxSteps = Math.max(1, Math.min(5, Math.floor(22 / stepCost)));
     let n = 0;
-    while (acc >= STEP && n < 5) {
+    while (acc >= STEP && n < maxSteps) {
+      const t0 = performance.now();
       if (auto) autoPlay.step(world, STEP);
       handleEvents(world.step(STEP));
+      stepCost += (performance.now() - t0 - stepCost) * 0.1;
       acc -= STEP;
       n++;
     }
+    if (acc > STEP) acc = STEP;
     if (world.lastOut) panel.update(world.lastOut.panel, brain.p.gfTheta);
     prefT -= dt;
     if (prefT <= 0) { prefT = 0.5; panel.updatePrefs(brain); }

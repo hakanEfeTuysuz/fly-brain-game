@@ -18,8 +18,11 @@ const MAP_LOOK = {
 
 /** Ana sahneyi kurar. arena: arena yarıçapı (dünya birimi). */
 export function createStage(canvas, arena) {
+  // Dokunmatik cihazlarda (telefon/tablet) çözünürlük ve gölge ayrıntısı biraz düşük: GPU yükü azalır,
+  // küçük ekranda fark edilmez.
+  const touch = matchMedia('(pointer: coarse)').matches;
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
-  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  renderer.setPixelRatio(Math.min(devicePixelRatio, touch ? 1.5 : 2));
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -42,7 +45,7 @@ export function createStage(canvas, arena) {
   const sun = new THREE.DirectionalLight('#fff3dc', 2.2);
   sun.position.set(12, 22, 8);
   sun.castShadow = true;
-  sun.shadow.mapSize.set(2048, 2048);
+  sun.shadow.mapSize.set(touch ? 1024 : 2048, touch ? 1024 : 2048);
   Object.assign(sun.shadow.camera, { left: -28, right: 28, top: 28, bottom: -28, near: 1, far: 70 });
   scene.add(sun);
 
