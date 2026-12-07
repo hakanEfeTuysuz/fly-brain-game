@@ -151,14 +151,15 @@
 { "imports": {
   "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
   "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/",
-  "./js/autoplay.js": "./js/autoplay.js?v=86ce7d68b5",
-  "./js/brain.js": "./js/brain.js?v=86ce7d68b5",
-  "./js/brainview.js": "./js/brainview.js?v=86ce7d68b5",
-  "./js/models.js": "./js/models.js?v=86ce7d68b5",
-  "./js/panel.js": "./js/panel.js?v=86ce7d68b5",
-  "./js/scene.js": "./js/scene.js?v=86ce7d68b5",
-  "./js/summary.js": "./js/summary.js?v=86ce7d68b5",
-  "./js/world.js": "./js/world.js?v=86ce7d68b5"
+  "./js/audio.js": "./js/audio.js?v=6ce553b84e",
+  "./js/autoplay.js": "./js/autoplay.js?v=6ce553b84e",
+  "./js/brain.js": "./js/brain.js?v=6ce553b84e",
+  "./js/brainview.js": "./js/brainview.js?v=6ce553b84e",
+  "./js/models.js": "./js/models.js?v=6ce553b84e",
+  "./js/panel.js": "./js/panel.js?v=6ce553b84e",
+  "./js/scene.js": "./js/scene.js?v=6ce553b84e",
+  "./js/summary.js": "./js/summary.js?v=6ce553b84e",
+  "./js/world.js": "./js/world.js?v=6ce553b84e"
 } }
 </script>
 </head>
@@ -222,6 +223,7 @@
   <button id="brain-toggle" title="Beyin paneli" aria-label="Beyin panelini aç/kapat">🧠</button>
   <button id="summary-btn" title="Oyun özeti: ne öğrendi?" aria-label="Oyun özeti">📊</button>
   <button id="reset" title="Yeni sinek (hafıza sıfırlanır)" aria-label="Yeni sinek">↺</button>
+  <button id="sound" title="Ses aç/kapat (M)" aria-label="Sesi kapat">🔊</button>
 </div>
 
 <div id="summary" role="dialog" aria-modal="true" aria-labelledby="sum-title">
@@ -250,6 +252,7 @@
       <li><b>🤢 Çürük meyve</b>nin kokusu (geosmin) doğuştan iticidir.</li>
       <li><b>🥿 Terlik at</b> (Boşluk tuşu): yaklaşan terliği gören LC4/LPLC2 nöronları <b>Giant Fiber</b>'ı ateşler, sinek sıçrar.</li>
       <li><b>🔬 Lezyon:</b> devreleri tek tek kapatıp ne değiştiğini gör.</li>
+      <li><b>🔊 Ses</b> (M tuşu): kanat vızıltısı gerçek bir sineğin kanat çırpma frekansında (~210 Hz); sıcakta tizleşir, gece serinde pesleşir.</li>
     </ul>
     <b>Harita seç:</b> <span class="meta">her biri beyni farklı etkiler</span>
     <div class="maps">
@@ -267,6 +270,6 @@
   </div>
 </div>
 
-<script type="module" src="js/game.js?v=86ce7d68b5"></script>
+<script type="module" src="js/game.js?v=6ce553b84e"></script>
 </body>
 </html>

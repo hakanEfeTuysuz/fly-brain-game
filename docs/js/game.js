@@ -3,6 +3,7 @@
 //   scene.js      Three.js sahnesi ve harita görselleri      models.js   sinek, meyve, terlik modelleri
 //   brainview.js  mini beyin (iki yarıküre)                  panel.js    aktivite çubukları, tercihler, günlük
 //   summary.js    oyun özeti / ne öğrendi                    autoplay.js otomatik mod (testlerle ortak)
+//   audio.js      sesler (Web Audio ile üretilir; kanat vızıltısı gerçek kanat çırpma frekansında)
 import * as THREE from 'three';
 import { FlyBrain, ENVIRONMENTS, withOdors } from './brain.js';
 import { World, FRUITS, MAPS } from './world.js';
@@ -12,6 +13,7 @@ import { createBrainView } from './brainview.js';
 import { createPanel, log, floatText } from './panel.js';
 import { PREF_ORDER, snapshotPrefs, fillSummary } from './summary.js';
 import { AutoPlay, seedFruits } from './autoplay.js';
+import { Sound } from './audio.js';
 
 const STEP = 1 / 30;            // beyin/dünya adımı (s)
 const $ = (id) => document.getElementById(id);
@@ -35,7 +37,7 @@ let brain = new FlyBrain(brainData);
 // Konsoldan inceleme/test için (yalnızca ?debug ile): __sinek.world().fly, __sinek.brain().preference('muz')
 if (new URLSearchParams(location.search).has('debug')) {
   globalThis.__sinek = { world: () => world, brain: () => brain, fruitMeshes: () => fruitMeshes,
-    brainView: () => brainView, THREE };
+    brainView: () => brainView, sound: () => sound, THREE };
 }
 const BRAIN_DEFAULTS = { ...brain.p };
 let currentMap = new URLSearchParams(location.search).get('harita') in MAPS
@@ -102,7 +104,7 @@ function syncMeshes() {
   }
   for (const o of world.obstacles) {
     let m = obstacleMeshes.get(o.id);
-    if (!m) { m = makeSlipper(); scene.add(m); obstacleMeshes.set(o.id, m); }
+    if (!m) { m = makeSlipper(); scene.add(m); obstacleMeshes.set(o.id, m); sound.play('throw'); }
     m.position.copy(toV3(o.x, o.y, o.h));
     m.rotation.set(o.spin * 0.7, o.spin, 0);
   }
@@ -113,6 +115,7 @@ function syncMeshes() {
 // ----------------------------------------------------------------------------
 const brainView = createBrainView($('brain3d'), regionData);
 const panel = createPanel();
+const sound = new Sound();
 
 // ----------------------------------------------------------------------------
 // Olaylar
@@ -123,6 +126,7 @@ let shake = 0;
 
 function handleEvents(events) {
   for (const e of events) {
+    sound.play(e.type, e);
     if (e.type === 'escape') {
       const side = e.side > 0 ? 'sağdan' : 'soldan';
       const to = e.side > 0 ? 'sola' : 'sağa';
@@ -186,6 +190,7 @@ canvas.addEventListener('pointerup', (e) => {
   const x = hit.x, y = -hit.z;
   if (Math.hypot(x, y) > world.p.arena - 0.5) return;
   world.addFruit(selectedFruit, x, y);
+  sound.play('drop');
 });
 
 function throwSlipper() {
@@ -199,7 +204,18 @@ addEventListener('keydown', (e) => {
   if (e.code === 'Space') { e.preventDefault(); throwSlipper(); return; }
   const i = Number(e.key) - 1;
   if (i >= 0 && i < PREF_ORDER.length) document.querySelector(`[data-fruit="${PREF_ORDER[i]}"]`)?.click();
+  if (e.key === 'm' || e.key === 'M') toggleSound();
 });
+function showSound() {
+  $('sound').textContent = sound.enabled ? '🔊' : '🔇';
+  $('sound').setAttribute('aria-pressed', String(!sound.enabled));
+}
+function toggleSound() {
+  sound.setEnabled(!sound.enabled);
+  showSound();
+}
+$('sound').addEventListener('click', toggleSound);
+showSound();
 $('auto').addEventListener('click', () => { auto = !auto; $('auto').classList.toggle('on', auto); });
 $('cam').addEventListener('click', () => {
   followCam = !followCam;
@@ -284,6 +300,7 @@ seedFruits(world);
 function setMap(name, announce = true) {
   currentMap = name;
   world.setMap(name);
+  sound.setMap(name);
   applyLesions();             // ortam parametreleri + açık lezyonlar
   applyMapVisuals(name);
   document.querySelectorAll('[data-map]').forEach((b) => b.classList.toggle('on', b.dataset.map === name));
@@ -372,6 +389,7 @@ function frame(now) {
   }
   controls.update();
   renderer.render(scene, camera);
+  sound.update(f, camera.position.distanceTo(p), p.clone().project(camera).x, running);
 
   if ($('brain3d').clientWidth > 0) brainView.render(t, panel.brainAct());
   requestAnimationFrame(frame);
@@ -382,6 +400,7 @@ $('start').disabled = false;
 $('start').textContent = 'Başla';
 $('start').addEventListener('click', () => {
   $('intro').remove();
+  sound.start();
   naivePrefs = snapshotPrefs(brain);
   running = true;
   last = performance.now();

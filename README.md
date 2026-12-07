@@ -20,6 +20,7 @@ Gerçek bir meyve sineği (*Drosophila melanogaster*) beyninin bağlantı harita
 | 🔬 **Lezyon** | Devreleri tek tek kapat: Giant Fiber, Lateral Horn, Mushroom Body öğrenmesi, görme, sıcaklık algısı. |
 | 📊 **Özet** | Oyunu duraklatır: süre, yenen meyveler, kaçışlar ve sineğin **ne öğrendiği** (her kokuya tercihinin başlangıçtan bu yana değişimi). Enerji bitince kendiliğinden açılır. |
 | ↺ | Yeni sinek: hafıza sıfırlanır, doğuştan tercihler aynı kalır. |
+| 🔊 **Ses** (M) | Kanat vızıltısı, gerçek bir meyve sineğinin kanat çırpma frekansında (~210 Hz) çalar. Sıcakta tizleşir, gece serinde pesleşir; sinek yerken kanatlarını kapattığı için susar. Giant Fiber sıçraması, terlik, ödül ve ceza dopamini, gece cırcır böcekleri ve sıcakta ağustos böceği sesleri de var. Hepsi Web Audio ile anında üretilir; ses dosyası yoktur. |
 
 Sağdaki **beyin paneli** o an çalışan bölgeleri gerçek 3D şekilleriyle, **iki yarıküre ayrı ayrı** gösterir. Panel önden görünümdür: sineğin sağı ekranın solundadır. Sinek sol anteniyle daha güçlü koku alınca sol Antennal Lobe, sağdan gelen terliği görünce sağ lobula ve sağ Giant Fiber parlar. Bu sol/sağ ayrımı beyin modelinin kendisinden gelir. Bölge şekilleri hemibrain'in sağ yarıküresinden alınır. Sol yarıküre, beynin orta hattına göre aynalanarak çizilir; orta hat, merkezi kompleks yapılarının (EB, FB, PB) merkezinden hesaplanır ve üçü ~1 µm içinde uyuşur. Her meyve için sineğin **doğuştan** (Lateral Horn) ve **öğrenilmiş** (Mushroom Body) tercihini de canlı olarak çizer.
 
@@ -155,13 +156,13 @@ Gerçekçiliği artırmak için sıradaki adımlar:
 
 ```bash
 npm install          # bir kez: geliştirme araçları (ESLint)
-npm test             # 32 testin tamamı (~3-4 dk; uzun oyun simülasyonları dahil)
-npm run test:hizli   # beyin modeli, özet, sürüm ve deney testleri (~30 sn)
+npm test             # 33 testin tamamı (~3-4 dk; uzun oyun simülasyonları dahil)
+npm run test:hizli   # beyin modeli, özet, ses, sürüm ve deney testleri (~30 sn)
 npm run lint         # ESLint: tanımsız değişken, kullanılmayan kod gibi hatalar
 npm run karsilastir  # deneylerle sayısal karşılaştırma raporu
 ```
 
-Testler her push'ta GitHub Actions ile otomatik çalışır (yukarıdaki rozet): önce lint ve sürüm etiketi kontrolü, sonra testler. 32 test hem devreleri hem davranışı doğrular. Birbirinden bağımsız simülasyonlar (farklı tohumlar ve haritalar) `tests/parallel.mjs` ile ayrı worker thread'lerde aynı anda çalışır; sonuçlar seri çalıştırmayla birebir aynıdır. Oyunun otomatik modunu birebir çalıştıran uzun testler de dahildir (`tests/game.test.mjs`). Örnekler:
+Testler her push'ta GitHub Actions ile otomatik çalışır (yukarıdaki rozet): önce lint ve sürüm etiketi kontrolü, sonra testler. 33 test hem devreleri hem davranışı doğrular. Birbirinden bağımsız simülasyonlar (farklı tohumlar ve haritalar) `tests/parallel.mjs` ile ayrı worker thread'lerde aynı anda çalışır; sonuçlar seri çalıştırmayla birebir aynıdır. Oyunun otomatik modunu birebir çalıştıran uzun testler de dahildir (`tests/game.test.mjs`). Örnekler:
 * **Yiyecek arama:** Sinek 8 birim uzaktaki muzu yalnızca koku izleyerek bulur (12 denemede ≥ 11).
 * **Çürük meyve:** Yakınında çürük meyve olsa da ona hiç konmaz.
 * **Öğrenme:** Etrafta yalnızca zehirli mersin varken birkaç lokmadan sonra yemeyi bırakır. Ceza mersini benzer meyvelerden en az 1,5 kat fazla etkiler (kısmi genelleme); muz ödülle eşleşince yeniden çekici olur, mersin ise düşük kalır.
@@ -221,6 +222,7 @@ python -m http.server 8000 --directory docs                   # → http://local
 | `docs/js/panel.js` | Aktivite çubukları, koku tercihleri, olay günlüğü |
 | `docs/js/summary.js` | Oyun özeti: beyin ne öğrendi? (DOM'suz hesap kısmı testlenir) |
 | `docs/js/autoplay.js` | Otomatik mod; oyun ve uzun testler aynı kodu kullanır |
+| `docs/js/audio.js` | Sesler (Web Audio ile üretilir; kanat çırpma frekansı haritaya ve davranışa bağlı) |
 | `prepare/fetch_flywire.py` | FlyWire tam beyin verisinden devreleri çıkarır |
 | `prepare/fetch_door.py` | DoOR'dan meyve kokularının glomerül profillerini üretir |
 | `prepare/fetch_regions.py` | Mini beyin paneli için hemibrain bölge yüzeyleri |
