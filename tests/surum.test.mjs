@@ -3,7 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { render, versionTag } from '../scripts/surum.mjs';
+import { INTEGRITY, render, versionTag } from '../scripts/surum.mjs';
 
 const html = fs.readFileSync(new URL('../docs/index.html', import.meta.url), 'utf8');
 
@@ -22,6 +22,19 @@ test('game.js modülleri göreli yollarla yüklüyor (import map eşleşmesi iç
     const src = fs.readFileSync(new URL(`../docs/js/${f}`, import.meta.url), 'utf8');
     for (const [, spec] of src.matchAll(/^import[^'"]*['"]([^'"]+)['"]/gm)) {
       assert.ok(spec.startsWith('three') || /^\.\/[\w-]+\.js$/.test(spec), `${f}: beklenmeyen içe aktarma ${spec}`);
+    }
+  }
+});
+
+test('CDN\'den gelen her three dosyası için bütünlük özeti (SRI) var', () => {
+  const map = JSON.parse(html.match(/<script type="importmap">([\s\S]*?)<\/script>/)[1]);
+  assert.equal(map.integrity[map.imports.three], INTEGRITY[map.imports.three]);
+  // Kullanılan her three/addons/... eklentisi de özetli olmalı (yeni eklenti eklenirse test hatırlatır).
+  for (const f of fs.readdirSync(new URL('../docs/js/', import.meta.url))) {
+    const src = fs.readFileSync(new URL(`../docs/js/${f}`, import.meta.url), 'utf8');
+    for (const [, addon] of src.matchAll(/from ['"]three\/addons\/([^'"]+)['"]/g)) {
+      const url = map.imports['three/addons/'] + addon;
+      assert.match(map.integrity[url] ?? '', /^sha384-[A-Za-z0-9+/]{64}$/, `${f}: ${addon} için SRI özeti yok`);
     }
   }
 });

@@ -15,6 +15,14 @@ const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'docs
 const HTML = path.join(ROOT, 'index.html');
 const THREE = 'https://cdn.jsdelivr.net/npm/three@0.160.0';
 
+// Alt kaynak bütünlüğü (SRI): CDN'den gelen dosyanın SHA-384 özeti. CDN ele geçirilir ya da dosya
+// değişirse tarayıcı onu çalıştırmaz. three sürümü ya da kullanılan bir eklenti değişirse bu özetler
+// yeniden hesaplanmalı:  curl -s URL | openssl dgst -sha384 -binary | openssl base64 -A
+export const INTEGRITY = {
+  [`${THREE}/build/three.module.js`]: 'sha384-61S/Nu32S3E5+n+KpCOTb2eRYps6fVKm+9Gz1QBvSePFthb46f063Aa/qe/lykFZ',
+  [`${THREE}/examples/jsm/controls/OrbitControls.js`]: 'sha384-qlO/ZugKPxAQUAvTlQoo0QECzxJIJySZmCF/DHdb2Xn/hHndFwX/vfUAC9Hbk6LP',
+};
+
 const list = (dir, ext) => fs.readdirSync(path.join(ROOT, dir)).filter((f) => f.endsWith(ext)).sort();
 
 export function versionTag() {
@@ -36,7 +44,9 @@ export function render(html, tag = versionTag()) {
     `  "three/addons/": "${THREE}/examples/jsm/"`,
     ...modules.map((f) => `  "./js/${f}": "./js/${f}?v=${tag}"`),
   ];
-  const map = `<script type="importmap">\n{ "imports": {\n${entries.join(',\n')}\n} }\n</script>`;
+  const integrity = Object.entries(INTEGRITY).map(([url, hash]) => `  "${url}": "${hash}"`);
+  const map = `<script type="importmap">\n{ "imports": {\n${entries.join(',\n')}\n},\n`
+    + `"integrity": {\n${integrity.join(',\n')}\n} }\n</script>`;
   const out = html
     .replace(/<script type="importmap">[\s\S]*?<\/script>/, map)
     .replace(/js\/game\.js\?v=[^"]*/, `js/game.js?v=${tag}`);
