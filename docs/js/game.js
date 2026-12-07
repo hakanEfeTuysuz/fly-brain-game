@@ -40,8 +40,9 @@ if (new URLSearchParams(location.search).has('debug')) {
     brainView: () => brainView, sound: () => sound, THREE };
 }
 const BRAIN_DEFAULTS = { ...brain.p };
-let currentMap = new URLSearchParams(location.search).get('harita') in MAPS
-  ? new URLSearchParams(location.search).get('harita') : 'gunduz';
+// Yalnızca bilinen harita adları kabul edilir (Object.hasOwn: ?harita=constructor gibi değerler geçmez).
+const askedMap = new URLSearchParams(location.search).get('harita');
+let currentMap = askedMap && Object.hasOwn(MAPS, askedMap) ? askedMap : 'gunduz';
 let world = new World(brain, { seed: (Math.random() * 1e9) | 0, map: currentMap });
 Object.assign(brain.p, ENVIRONMENTS[currentMap]);
 
