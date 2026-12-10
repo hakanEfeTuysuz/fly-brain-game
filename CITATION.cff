@@ -45,3 +45,10 @@ references:
     volume: 6
     year: 2016
     doi: "10.1038/srep21841"
+  - type: data
+    title: "Janelia FlyEM Male CNS connectome (male-cns v1.0): neuropil (ROI) meshes"
+    authors:
+      - name: "Janelia FlyEM Project Team"
+    url: "https://male-cns.janelia.org"
+    doi: "10.1101/2025.10.09.680999"
+    license: CC-BY-4.0

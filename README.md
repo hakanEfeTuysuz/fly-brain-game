@@ -39,7 +39,7 @@ Oyunun hedefi, sinek beyninin temel devrelerini sinirbilimcilerin yaptığı tü
 
 Görev eşikleri modelin gerçek davranışına göre seçildi ve testlenir (`tests/missions.test.mjs`). Örneğin "Kaçınmayı öğret" tek lokmada bitmez: bir lokmadan sonra mersin tercihi hâlâ artıdır, ikinci lokmadan sonra eksiye döner.
 
-Sağdaki **beyin paneli** o an çalışan bölgeleri gerçek 3D şekilleriyle, **iki yarıküre ayrı ayrı** gösterir. Panel önden görünümdür: sineğin sağı ekranın solundadır. Sinek sol anteniyle daha güçlü koku alınca sol Antennal Lobe, sağdan gelen terliği görünce sağ lobula ve sağ Giant Fiber parlar. Bu sol/sağ ayrımı beyin modelinin kendisinden gelir. Bölge şekilleri hemibrain'in sağ yarıküresinden alınır. Sol yarıküre, beynin orta hattına göre aynalanarak çizilir; orta hat, merkezi kompleks yapılarının (EB, FB, PB) merkezinden hesaplanır ve üçü ~1 µm içinde uyuşur. Her meyve için sineğin **doğuştan** (Lateral Horn) ve **öğrenilmiş** (Mushroom Body) tercihini de canlı olarak çizer.
+Sağdaki **beyin paneli** o an çalışan bölgeleri gerçek 3D şekilleriyle, **iki yarıküre ayrı ayrı** gösterir. Panel önden görünümdür: sineğin sağı ekranın solundadır. Sinek sol anteniyle daha güçlü koku alınca sol Antennal Lobe, sağdan gelen terliği görünce sağ lobula ve sağ Giant Fiber parlar. Bu sol/sağ ayrımı beyin modelinin kendisinden gelir. Bölge şekilleri Janelia FlyEM **male CNS** connectome'undan alınır. Bu veri setinde tüm beyin görüntülendiği için her bölgenin sol ve sağ yarıküresi **ayrı ayrı, aynı sinekten** ölçülmüştür; aynalama yoktur (önceki sürüm hemibrain'in sağ yarıküresini aynalıyordu). İki yan arasında 9–15 µm fark vardır. Bunun bir kısmı gerçek bireysel asimetri, bir kısmı numunenin taranırken hafif eğik durmasından olabilir. Not: devreler FlyWire'dan (dişi), bölge şekilleri male CNS'ten (erkek) gelir; panel bölgelerin yerini ve biçimini göstermek içindir. Her meyve için sineğin **doğuştan** (Lateral Horn) ve **öğrenilmiş** (Mushroom Body) tercihini de canlı olarak çizer.
 
 <img src="docs/screenshot-ozet.jpg" alt="Oyun sonu özeti: sinek zehirli mersinden kaçınmayı öğrenmiş, öğrenme diğer meyvelere kısmen genellemiş" width="520">
 
@@ -213,7 +213,7 @@ python prepare/fetch_door.py                                  # → docs/data/od
 
 # 3) Mini beyin panelinin bölge şekilleri (hemibrain, neuPrint token gerekir)
 echo "NEUPRINT_APPLICATION_CREDENTIALS=token_buraya" > .env   # neuprint.janelia.org → Account → Auth Token
-python prepare/fetch_regions.py                               # → docs/data/regions.json
+python prepare/fetch_regions.py                               # → docs/data/regions.json (male CNS; dış hat için: pip install flybrains==0.6.3)
 ```
 
 **Yeni sürüm yayınlarken:** `npm run surum` çalıştır. JS modülleri ve veri dosyaları `?v=` sürüm etiketiyle yüklenir, böylece tarayıcı önbelleği eski ve yeni dosyaları karıştırmaz. Etiket, `docs/js/` ve `docs/data/` içeriğinin özetidir (SHA-256): dosyalar değişince kendiliğinden değişir. Unutulursa testler ve CI hata verir.
@@ -243,7 +243,7 @@ python -m http.server 8000 --directory docs                   # → http://local
 | `docs/js/missions.js` | Görevler (deneyler): oyunun hedefi ve ★ yıldızlar (DOM'suz, testlenir) |
 | `prepare/fetch_flywire.py` | FlyWire tam beyin verisinden devreleri çıkarır |
 | `prepare/fetch_door.py` | DoOR'dan meyve kokularının glomerül profillerini üretir |
-| `prepare/fetch_regions.py` | Mini beyin paneli için hemibrain bölge yüzeyleri |
+| `prepare/fetch_regions.py` | Mini beyin paneli için male CNS bölge yüzeyleri (sol ve sağ yarıküre ayrı) |
 | `tests/` | Devre, davranış ve deney karşılaştırma testleri (`sims.mjs`: ortak simülasyonlar) |
 | `scripts/surum.mjs` | İçerikten sürüm etiketi üretir ve `docs/index.html`'e yazar |
 | `validation/` | Yayınlanmış deneyleri modelde tekrarlayan betik ve sonuç raporu |
@@ -263,7 +263,7 @@ python -m http.server 8000 --directory docs                   # → http://local
 
 ## Veri kaynağı ve kaynaklar
 
-Beyin modelinin devreleri [FlyWire](https://flywire.ai) tam beyin connectome'undan (v783) alınmıştır. FlyWire verisi [**CC BY-NC 4.0**](https://creativecommons.org/licenses/by-nc/4.0/) lisanslıdır (ticari olmayan kullanım, atıf zorunlu; [atıf kılavuzu](https://flywire.ai/guidelines)). Koku profilleri (`docs/data/odors.json`) [DoOR 2.0](https://github.com/ropensci/DoOR.data) verisinden türetilmiştir ve [**CC BY-SA 4.0**](https://creativecommons.org/licenses/by-sa/4.0/) lisanslıdır. Mini beyin panelindeki bölge şekilleri ve projenin ilk sürümü [Janelia FlyEM Hemibrain](https://www.janelia.org/project-team/flyem/hemibrain) verisini kullanır.
+Beyin modelinin devreleri [FlyWire](https://flywire.ai) tam beyin connectome'undan (v783) alınmıştır. FlyWire verisi [**CC BY-NC 4.0**](https://creativecommons.org/licenses/by-nc/4.0/) lisanslıdır (ticari olmayan kullanım, atıf zorunlu; [atıf kılavuzu](https://flywire.ai/guidelines)). Koku profilleri (`docs/data/odors.json`) [DoOR 2.0](https://github.com/ropensci/DoOR.data) verisinden türetilmiştir ve [**CC BY-SA 4.0**](https://creativecommons.org/licenses/by-sa/4.0/) lisanslıdır. Mini beyin panelindeki bölge şekilleri (`docs/data/regions.json`) [Janelia FlyEM Male CNS](https://male-cns.janelia.org) connectome'undan (male-cns v1.0; [bioRxiv 10.1101/2025.10.09.680999](https://doi.org/10.1101/2025.10.09.680999)) sadeleştirilerek türetilmiştir ve [**CC BY 4.0**](https://creativecommons.org/licenses/by/4.0/) lisanslıdır. Projenin ilk sürümü [Janelia FlyEM Hemibrain](https://www.janelia.org/project-team/flyem/hemibrain) verisini kullanır.
 
 * Dorkenwald ve ark. (2024). *Neuronal wiring diagram of an adult brain.* Nature 634.
 * Schlegel ve ark. (2024). *Whole-brain annotation and multi-connectome cell typing of Drosophila.* Nature 634.

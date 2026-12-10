@@ -1,4 +1,4 @@
-// Mini beyin paneli: hemibrain bölge yüzeyleri, iki yarıküre, her biri kendi aktivitesiyle parlar.
+// Mini beyin paneli: male CNS bölge yüzeyleri, iki gerçek yarıküre, her biri kendi aktivitesiyle parlar.
 import * as THREE from 'three';
 
 export const REGION_STYLE = {
@@ -23,45 +23,32 @@ export function createBrainView(cv, regionData) {
   s.add(dl);
   const group = new THREE.Group();
   s.add(group);
-  // regions.json: hemibrain'in sağ yarıküre bölgeleri (mikron, eksenler: sağ, ön, üst).
-  // Sol yarıküre, veriden hesaplanan orta hatta (EB/FB/PB merkezi) göre aynalanır.
+  // regions.json: male CNS (Janelia FlyEM) bölge yüzeyleri, her bölgenin SOL ve SAĞ yarıküresi ayrı
+  // ayrı ve aynı sinekten ölçülmüş (aynalama yok). Birim mikron, eksenler: sağ, ön, üst.
   // Three eksenleri: (x, y = üst, z = −ön).
-  const mid = regionData.midline_x ?? -206.72;
-  const mk = (v, f, mirror) => {
-    const pos = new Float32Array(v.length);
-    for (let i = 0; i < v.length; i += 3) {
-      pos[i] = mirror ? 2 * mid - v[i] : v[i];
-      pos[i + 1] = v[i + 2];
-      pos[i + 2] = -v[i + 1];
+  const mk = (d) => {
+    const pos = new Float32Array(d.v.length);
+    for (let i = 0; i < d.v.length; i += 3) {
+      pos[i] = d.v[i];
+      pos[i + 1] = d.v[i + 2];
+      pos[i + 2] = -d.v[i + 1];
     }
-    const idx = f.slice();
-    if (mirror) for (let i = 0; i < idx.length; i += 3) [idx[i + 1], idx[i + 2]] = [idx[i + 2], idx[i + 1]];
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-    g.setIndex(idx);
+    g.setIndex(d.f);
     g.computeVertexNormals();
     return g;
   };
-  // Beyin dış hattı: hemibrain hacmi sağ yarıküreyi ve solun bir kısmını kapsar; yalnız sağ
-  // yarısı alınıp aynalanır, böylece iki yanı simetrik bir kabuk oluşur.
-  const rightHalf = (d) => {
-    const f = [];
-    for (let i = 0; i < d.f.length; i += 3) {
-      if ([0, 1, 2].every((k) => d.v[3 * d.f[i + k]] >= mid - 1)) f.push(d.f[i], d.f[i + 1], d.f[i + 2]);
-    }
-    return f;
-  };
+  if (regionData.brain) {
+    group.add(new THREE.Mesh(mk(regionData.brain), new THREE.MeshStandardMaterial({
+      color: '#7f9cc4', transparent: true, opacity: 0.09, depthWrite: false, side: THREE.DoubleSide })));
+  }
   const meshes = {};   // ad → [sol, sağ]
-  for (const [name, d] of Object.entries(regionData)) {
-    if (!d || !d.v) continue;
+  for (const [name, sides] of Object.entries(regionData.regions)) {
     const st = REGION_STYLE[name];
-    const material = () => (name === 'brain'
-      ? new THREE.MeshStandardMaterial({ color: '#7f9cc4', transparent: true, opacity: 0.09, depthWrite: false, side: THREE.DoubleSide })
-      : new THREE.MeshStandardMaterial({ color: st.color, emissive: st.color, emissiveIntensity: 0.05,
-          transparent: true, opacity: 0.75, roughness: 0.5 }));
-    const f = name === 'brain' ? rightHalf(d) : d.f;
-    meshes[name] = [true, false].map((mirror) => {
-      const m = new THREE.Mesh(mk(d.v, f, mirror), material());
+    meshes[name] = ['L', 'R'].map((side) => {
+      const m = new THREE.Mesh(mk(sides[side]), new THREE.MeshStandardMaterial({ color: st.color, emissive: st.color,
+        emissiveIntensity: 0.05, transparent: true, opacity: 0.75, roughness: 0.5 }));
       group.add(m);
       return m;
     });
