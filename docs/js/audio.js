@@ -170,6 +170,9 @@ export class Sound {
       case 'burn':
         for (let k = 0; k < 5; k++) this.hiss(t + k * 0.05 + Math.random() * 0.03, 0.03, 0.18, 2500);
         break;
+      case 'mission':    // görev tamam: yükselen üç nota
+        [659, 880, 1319].forEach((f, k) => this.tone(f, t + k * 0.11, 0.3, 0.14, 'triangle'));
+        break;
       case 'drop':       // oyuncu meyve bıraktı
         this.sweep(520, 260, t, 0.08, 0.15, 'sine');
         break;

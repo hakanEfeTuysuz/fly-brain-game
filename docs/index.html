@@ -32,10 +32,23 @@
     border-radius: 12px; backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
 
   /* Sol üst: skor */
-  #hud { top: 12px; left: 12px; padding: 10px 14px; min-width: 210px; }
+  #hud { top: 12px; left: 12px; padding: 10px 14px; min-width: 210px;
+    max-height: calc(100% - var(--toolbar-h, 54px) - 32px); overflow-y: auto; }
   #hud h1 { font-size: 15px; margin: 0 0 6px; letter-spacing: .2px; }
   #hud h1 span { color: var(--muted); font-weight: 400; font-size: 12px; }
   .badge { font-size: 12px; color: var(--muted); margin: -2px 0 6px; cursor: help; }
+  #mission { margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--line); max-width: 290px; font-size: 12px; }
+  #mission .m-head { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
+  #m-title { font-size: 12.5px; }
+  #m-stars { color: #ffd75e; letter-spacing: 1px; white-space: nowrap; cursor: help; }
+  #m-goal { margin: 3px 0; }
+  #m-status { color: var(--muted); }
+  #mission .m-note { margin-top: 4px; color: #ffc83d; }
+  #mission button { padding: 3px 8px; font-size: 12px; margin-top: 4px; }
+  #mission.flash { animation: mflash 1.2s ease-out; }
+  @keyframes mflash { from { background: rgba(255,215,94,.28); } to { background: transparent; } }
+  #sum-missions { color: #ffd75e; }
+  [hidden] { display: none !important; }
   select { font: inherit; color: var(--text); background: rgba(255,255,255,.06); border: 1px solid var(--line);
     border-radius: 9px; padding: 6px 8px; font-size: 13px; }
   select option { background: #0d1117; }
@@ -134,7 +147,7 @@
   @media (max-width: 760px) { .sum-stats { grid-template-columns: repeat(3, 1fr); } }
 
   @media (prefers-reduced-motion: reduce) {
-    .float, .gf-flash, #log li { animation: none !important; }
+    .float, .gf-flash, #log li, #mission.flash { animation: none !important; }
   }
 
   /* Dokunmatik ekran: parmakla rahat basılacak boyut (en az ~40 px) */
@@ -144,9 +157,11 @@
   }
   @media (max-width: 760px) {
     #hud { padding: 8px 10px; min-width: 0; }
-    #hud h1 span { display: none; }
+    #hud h1 { display: none; }   /* telefonda yer kazanmak için: başlık giriş ekranında zaten var */
     .stats { font-size: 12px; }
-    #brain { top: auto; bottom: calc(var(--toolbar-h, 134px) + 16px); right: 8px; left: 8px; width: auto; max-height: 42%; display: none; }
+    #mission { max-width: 240px; font-size: 11.5px; }
+    #brain { top: auto; bottom: calc(var(--toolbar-h, 134px) + 16px); right: 8px; left: 8px; width: auto; display: none;
+      max-height: min(42%, calc(100% - var(--toolbar-h, 134px) - var(--hud-h, 200px) - 36px)); }
     #brain.open { display: block; }
     #brain-toggle { display: inline-block; }
     #toolbar { left: 8px; right: 8px; bottom: 8px; padding: 6px; gap: 4px; }
@@ -158,6 +173,7 @@
       width: min(320px, 46vw); max-height: none; }
     #hud { padding: 6px 10px; }
     #hud .stats { font-size: 11px; }
+    #hud .badge { display: none; }   /* harita kontrol çubuğundaki seçicide zaten görünüyor */
   }
 </style>
 <!-- Sürüm etiketi (?v=): elle değiştirme. docs/js/ ve docs/data/ içeriğinden üretilir ve
@@ -168,15 +184,16 @@
 { "imports": {
   "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
   "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/",
-  "./js/audio.js": "./js/audio.js?v=c1ec25577b",
-  "./js/autoplay.js": "./js/autoplay.js?v=c1ec25577b",
-  "./js/brain.js": "./js/brain.js?v=c1ec25577b",
-  "./js/brainview.js": "./js/brainview.js?v=c1ec25577b",
-  "./js/models.js": "./js/models.js?v=c1ec25577b",
-  "./js/panel.js": "./js/panel.js?v=c1ec25577b",
-  "./js/scene.js": "./js/scene.js?v=c1ec25577b",
-  "./js/summary.js": "./js/summary.js?v=c1ec25577b",
-  "./js/world.js": "./js/world.js?v=c1ec25577b"
+  "./js/audio.js": "./js/audio.js?v=2caefa7b70",
+  "./js/autoplay.js": "./js/autoplay.js?v=2caefa7b70",
+  "./js/brain.js": "./js/brain.js?v=2caefa7b70",
+  "./js/brainview.js": "./js/brainview.js?v=2caefa7b70",
+  "./js/missions.js": "./js/missions.js?v=2caefa7b70",
+  "./js/models.js": "./js/models.js?v=2caefa7b70",
+  "./js/panel.js": "./js/panel.js?v=2caefa7b70",
+  "./js/scene.js": "./js/scene.js?v=2caefa7b70",
+  "./js/summary.js": "./js/summary.js?v=2caefa7b70",
+  "./js/world.js": "./js/world.js?v=2caefa7b70"
 },
 "integrity": {
   "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js": "sha384-61S/Nu32S3E5+n+KpCOTb2eRYps6fVKm+9Gz1QBvSePFthb46f063Aa/qe/lykFZ",
@@ -197,6 +214,13 @@
     <span>🥿 terlik isabeti</span><b id="s-hits">0</b>
   </div>
   <div class="energy" title="Enerji"><div id="energy" style="width:100%"></div></div>
+  <div id="mission" aria-live="polite">
+    <div class="m-head"><b id="m-title">🎯 Deney</b><span id="m-stars"></span></div>
+    <div id="m-goal"></div>
+    <div id="m-status"></div>
+    <div id="m-auto" class="m-note">🔁 Otomatik açıkken görevler ilerlemez. <button id="m-auto-off">Kendim oynayacağım</button></div>
+    <button id="m-reset" hidden>↺ Deneyleri baştan al</button>
+  </div>
 </div>
 
 <aside id="brain" class="panel">
@@ -254,6 +278,7 @@
     <div id="sum-stats" class="sum-stats"></div>
     <table id="sum-table"></table>
     <p id="sum-lesson"></p>
+    <p id="sum-missions"></p>
     <div class="sum-actions">
       <button id="sum-continue" class="primary">▶ Devam et</button>
       <button id="sum-new">↺ Yeni sinek</button>
@@ -273,6 +298,7 @@
       <li><b>🤢 Çürük meyve</b>nin kokusu (geosmin) doğuştan iticidir.</li>
       <li><b>🥿 Terlik at</b><span class="kbd"> (Boşluk tuşu)</span>: yaklaşan terliği gören LC4/LPLC2 nöronları <b>Giant Fiber</b>'ı ateşler, sinek sıçrar.</li>
       <li><b>🔬 Lezyon:</b> devreleri tek tek kapatıp ne değiştiğini gör.</li>
+      <li><b>🎯 Deneyler:</b> sol üstteki görevleri sırayla tamamla; her biri bir ★ ve beynin bir devresini gösterir. Görevler <b>🔁 Otomatik</b> kapalıyken, sen oynarken ilerler.</li>
       <li><b>🔊 Ses</b><span class="kbd"> (M tuşu)</span>: kanat vızıltısı gerçek bir sineğin kanat çırpma frekansında (~210 Hz); sıcakta tizleşir, gece serinde pesleşir.</li>
     </ul>
     <b>Harita seç:</b> <span class="meta">her biri beyni farklı etkiler</span>
@@ -291,6 +317,6 @@
   </div>
 </div>
 
-<script type="module" src="js/game.js?v=c1ec25577b"></script>
+<script type="module" src="js/game.js?v=2caefa7b70"></script>
 </body>
 </html>

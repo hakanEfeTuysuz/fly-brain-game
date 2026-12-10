@@ -54,10 +54,13 @@ export function createPanel() {
       PVLP: hemiAct.GF.map((v, side) => Math.max(v, hemiAct.LO[side] * 0.5)) };
   }
 
+  /** Tercih çubuklarını günceller; koku → toplam tercih döndürür (görevler de bunu kullanır). */
   function updatePrefs(brain) {
     const scale = 4;   // çubuk ölçeği (değerlik birimi)
+    const totals = {};
     for (const o of PREF_ORDER) {
       const p = brain.preference(o);
+      totals[o] = p.total;
       const seg = (el, from, to) => {
         const a = Math.max(-1, Math.min(1, from / scale)), b = Math.max(-1, Math.min(1, to / scale));
         el.style.left = `${50 + 50 * Math.min(a, b)}%`;
@@ -68,6 +71,7 @@ export function createPanel() {
       $(`pv-${o}`).textContent = p.total.toFixed(1);
       $(`pv-${o}`).style.color = p.total > 0.2 ? 'var(--good)' : p.total < -0.2 ? 'var(--bad)' : 'var(--muted)';
     }
+    return totals;
   }
 
   return { update, brainAct, updatePrefs };

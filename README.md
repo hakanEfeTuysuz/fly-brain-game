@@ -18,9 +18,26 @@ Gerçek bir meyve sineği (*Drosophila melanogaster*) beyninin bağlantı harita
 | 🤢 **Çürük meyve** | Kokusu (geosmin + CO2) **doğuştan** iticidir; sinek hiç konmaz. |
 | 🥿 **Terlik at** (Boşluk) | Yaklaşan terliği gören LC4 / LPLC2 nöronları **Giant Fiber**'ı ateşler, sinek sıçrar. |
 | 🔬 **Lezyon** | Devreleri tek tek kapat: Giant Fiber, Lateral Horn, Mushroom Body öğrenmesi, görme, sıcaklık algısı. |
+| 🎯 **Deneyler** | Oyunun hedefi: sol üstteki 7 görevi sırayla tamamla, her biri bir ★ (aşağıya bak). |
 | 📊 **Özet** | Oyunu duraklatır: süre, yenen meyveler, kaçışlar ve sineğin **ne öğrendiği** (her kokuya tercihinin başlangıçtan bu yana değişimi). Enerji bitince kendiliğinden açılır. |
 | ↺ | Yeni sinek: hafıza sıfırlanır, doğuştan tercihler aynı kalır. |
 | 🔊 **Ses** (M) | Kanat vızıltısı, gerçek bir meyve sineğinin kanat çırpma frekansında (~210 Hz) çalar. Sıcakta tizleşir, gece serinde pesleşir; sinek yerken kanatlarını kapattığı için susar. Giant Fiber sıçraması, terlik, ödül ve ceza dopamini, gece cırcır böcekleri ve sıcakta ağustos böceği sesleri de var. Hepsi Web Audio ile anında üretilir; ses dosyası yoktur. |
+
+### 🎯 Deneyler (görevler)
+
+Oyunun hedefi, sinek beyninin temel devrelerini sinirbilimcilerin yaptığı türden deneylerle kendin görmek. Sinek yine kendi beyniyle karar verir; senin işin ortamı doğru kurmak. Görevler sırayla açılır, tamamlanan her görev bir ★ ve o devrenin nasıl çalıştığını anlatan kısa bir açıklama verir. Görevler yalnızca **🔁 Otomatik kapalıyken**, yani sen oynarken ilerler. İlerleme tarayıcıda saklanır (`localStorage`); ↺ Yeni sinek onu silmez.
+
+| # | Deney | Ne yapmalı? | Ne gösterir? |
+|---|---|---|---|
+| 1 | 🥿 Kaçış refleksi | Terlik at, sinek 3 kez kaçsın | Görme (LC4/LPLC2) → Giant Fiber → sıçrama |
+| 2 | 🍌 Koku izi | İyi meyve koy, sinek 3 meyve yesin | İki antenle koku yönü bulma |
+| 3 | 🫐 Kaçınmayı öğret | Zehirli mersin koy; mersin tercihi eksiye düşsün | Ceza dopamini (PPL1) ile Mushroom Body öğrenmesi |
+| 4 | 🔬 Gerçekten gerekli mi? | Giant Fiber'ı kes, terlik isabet etsin | Lezyon deneyi: bir devrenin gerekliliği |
+| 5 | 🧠 Öğrenmeyen sinek | Mushroom Body öğrenmesini kapat, sinek zehir yesin | Öğrenme MB'de, doğuştan tercih LH'de |
+| 6 | 🌙 Karanlıkta koku | Gece haritasında 2 meyve yesin | Görme zayıflayınca koku |
+| 7 | 🔥 Sıcakta hayatta kal | Sıcak haritada 2 meyve, çürümeden | Sıcakta çürüme, geosmin, VP2 |
+
+Görev eşikleri modelin gerçek davranışına göre seçildi ve testlenir (`tests/missions.test.mjs`). Örneğin "Kaçınmayı öğret" tek lokmada bitmez: bir lokmadan sonra mersin tercihi hâlâ artıdır, ikinci lokmadan sonra eksiye döner.
 
 Sağdaki **beyin paneli** o an çalışan bölgeleri gerçek 3D şekilleriyle, **iki yarıküre ayrı ayrı** gösterir. Panel önden görünümdür: sineğin sağı ekranın solundadır. Sinek sol anteniyle daha güçlü koku alınca sol Antennal Lobe, sağdan gelen terliği görünce sağ lobula ve sağ Giant Fiber parlar. Bu sol/sağ ayrımı beyin modelinin kendisinden gelir. Bölge şekilleri hemibrain'in sağ yarıküresinden alınır. Sol yarıküre, beynin orta hattına göre aynalanarak çizilir; orta hat, merkezi kompleks yapılarının (EB, FB, PB) merkezinden hesaplanır ve üçü ~1 µm içinde uyuşur. Her meyve için sineğin **doğuştan** (Lateral Horn) ve **öğrenilmiş** (Mushroom Body) tercihini de canlı olarak çizer.
 
@@ -156,13 +173,13 @@ Gerçekçiliği artırmak için sıradaki adımlar:
 
 ```bash
 npm install          # bir kez: geliştirme araçları (ESLint)
-npm test             # 33 testin tamamı (~3-4 dk; uzun oyun simülasyonları dahil)
-npm run test:hizli   # beyin modeli, özet, ses, sürüm ve deney testleri (~30 sn)
+npm test             # 40 testin tamamı (~3-4 dk; uzun oyun simülasyonları dahil)
+npm run test:hizli   # beyin modeli, özet, ses, görev, sürüm ve deney testleri (~35 sn)
 npm run lint         # ESLint: tanımsız değişken, kullanılmayan kod gibi hatalar
 npm run karsilastir  # deneylerle sayısal karşılaştırma raporu
 ```
 
-Testler her push'ta GitHub Actions ile otomatik çalışır (yukarıdaki rozet): önce lint ve sürüm etiketi kontrolü, sonra testler. 33 test hem devreleri hem davranışı doğrular. Birbirinden bağımsız simülasyonlar (farklı tohumlar ve haritalar) `tests/parallel.mjs` ile ayrı worker thread'lerde aynı anda çalışır; sonuçlar seri çalıştırmayla birebir aynıdır. Oyunun otomatik modunu birebir çalıştıran uzun testler de dahildir (`tests/game.test.mjs`). Örnekler:
+Testler her push'ta GitHub Actions ile otomatik çalışır (yukarıdaki rozet): önce lint ve sürüm etiketi kontrolü, sonra testler. 40 test hem devreleri hem davranışı doğrular. Birbirinden bağımsız simülasyonlar (farklı tohumlar ve haritalar) `tests/parallel.mjs` ile ayrı worker thread'lerde aynı anda çalışır; sonuçlar seri çalıştırmayla birebir aynıdır. Oyunun otomatik modunu birebir çalıştıran uzun testler de dahildir (`tests/game.test.mjs`). Örnekler:
 * **Yiyecek arama:** Sinek 8 birim uzaktaki muzu yalnızca koku izleyerek bulur (12 denemede ≥ 11).
 * **Çürük meyve:** Yakınında çürük meyve olsa da ona hiç konmaz.
 * **Öğrenme:** Etrafta yalnızca zehirli mersin varken birkaç lokmadan sonra yemeyi bırakır. Ceza mersini benzer meyvelerden en az 1,5 kat fazla etkiler (kısmi genelleme); muz ödülle eşleşince yeniden çekici olur, mersin ise düşük kalır.
@@ -223,6 +240,7 @@ python -m http.server 8000 --directory docs                   # → http://local
 | `docs/js/summary.js` | Oyun özeti: beyin ne öğrendi? (DOM'suz hesap kısmı testlenir) |
 | `docs/js/autoplay.js` | Otomatik mod; oyun ve uzun testler aynı kodu kullanır |
 | `docs/js/audio.js` | Sesler (Web Audio ile üretilir; kanat çırpma frekansı haritaya ve davranışa bağlı) |
+| `docs/js/missions.js` | Görevler (deneyler): oyunun hedefi ve ★ yıldızlar (DOM'suz, testlenir) |
 | `prepare/fetch_flywire.py` | FlyWire tam beyin verisinden devreleri çıkarır |
 | `prepare/fetch_door.py` | DoOR'dan meyve kokularının glomerül profillerini üretir |
 | `prepare/fetch_regions.py` | Mini beyin paneli için hemibrain bölge yüzeyleri |

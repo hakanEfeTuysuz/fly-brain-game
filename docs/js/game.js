@@ -4,6 +4,7 @@
 //   brainview.js  mini beyin (iki yarıküre)                  panel.js    aktivite çubukları, tercihler, günlük
 //   summary.js    oyun özeti / ne öğrendi                    autoplay.js otomatik mod (testlerle ortak)
 //   audio.js      sesler (Web Audio ile üretilir; kanat vızıltısı gerçek kanat çırpma frekansında)
+//   missions.js   görevler (deneyler): oyunun hedefi, ★ yıldızlar
 import * as THREE from 'three';
 import { FlyBrain, ENVIRONMENTS, withOdors } from './brain.js';
 import { World, FRUITS, MAPS } from './world.js';
@@ -14,6 +15,7 @@ import { createPanel, log, floatText } from './panel.js';
 import { PREF_ORDER, snapshotPrefs, fillSummary } from './summary.js';
 import { AutoPlay, seedFruits } from './autoplay.js';
 import { Sound } from './audio.js';
+import { Missions } from './missions.js';
 
 const STEP = 1 / 30;            // beyin/dünya adımı (s)
 const $ = (id) => document.getElementById(id);
@@ -119,6 +121,52 @@ const panel = createPanel();
 const sound = new Sound();
 
 // ----------------------------------------------------------------------------
+// Görevler (deneyler): sırayla açılır, her biri bir ★. Yalnızca oyuncu kendisi oynarken ilerler.
+// ----------------------------------------------------------------------------
+let storage = null;
+try { storage = globalThis.localStorage ?? null; } catch { /* gizli pencere vb.: ilerleme kaydedilmez */ }
+const missions = new Missions(storage);
+const activeLesions = new Set();
+let prefNow = null;            // son ölçülen koku tercihleri (panel her 0,5 sn günceller)
+const missionCtx = {
+  get map() { return currentMap; },
+  lesions: activeLesions,
+  pref: (odor) => prefNow?.[odor] ?? brain.preference(odor).total,
+};
+
+function renderMission() {
+  const v = missions.view(missionCtx);
+  $('m-stars').textContent = '★'.repeat(v.stars) + '☆'.repeat(v.total - v.stars);
+  $('m-stars').title = `${v.stars} / ${v.total} deney tamamlandı`;
+  $('m-reset').hidden = Boolean(v.mission);
+  if (!v.mission) {
+    $('m-title').textContent = '🏆 Tüm deneyler tamam!';
+    $('m-goal').textContent = 'Sinek beyninin temel devrelerini kendi deneylerinle gördün. Serbestçe oynamaya devam edebilirsin.';
+    $('m-status').textContent = '';
+    $('m-auto').hidden = true;
+    return;
+  }
+  $('m-title').textContent = `🎯 Deney ${v.index + 1}/${v.total}: ${v.mission.emoji} ${v.mission.title}`;
+  $('m-goal').textContent = v.mission.goal;
+  $('m-status').textContent = v.text;
+  $('m-auto').hidden = !auto;
+}
+
+function checkMission(events) {
+  const m = missions.update(events, missionCtx, !auto);
+  if (!m) return;
+  sound.play('mission');
+  float(`★ ${m.title}`, flyPos3(), '#ffd75e');
+  log(`★ <b>Deney tamam: ${m.title}</b> — ${m.done}`);
+  $('mission').classList.remove('flash');
+  void $('mission').offsetWidth;
+  $('mission').classList.add('flash');
+  renderMission();
+}
+$('m-auto-off').addEventListener('click', () => { if (auto) $('auto').click(); });
+$('m-reset').addEventListener('click', () => { missions.reset(); renderMission(); });
+
+// ----------------------------------------------------------------------------
 // Olaylar
 // ----------------------------------------------------------------------------
 const flyPos3 = () => toV3(world.fly.x, world.fly.y, world.fly.h + 0.3);
@@ -219,7 +267,11 @@ function toggleSound() {
 }
 $('sound').addEventListener('click', toggleSound);
 showSound();
-$('auto').addEventListener('click', () => { auto = !auto; $('auto').classList.toggle('on', auto); });
+$('auto').addEventListener('click', () => {
+  auto = !auto;
+  $('auto').classList.toggle('on', auto);
+  renderMission();
+});
 $('cam').addEventListener('click', () => {
   followCam = !followCam;
   $('cam').textContent = followCam ? '🎥 Takip' : '🎥 Serbest';
@@ -227,10 +279,14 @@ $('cam').addEventListener('click', () => {
 $('brain-toggle').addEventListener('click', () => { $('brain').classList.toggle('open'); brainView.resize(); });
 // Beyin paneli ve lezyon menüsü kontrol çubuğunun hemen üstünde dursun: çubuğun yüksekliği ekran
 // genişliğine göre 1–3 satır olur, CSS bunu --toolbar-h değişkeninden okur.
-new ResizeObserver(() => {
+// Telefonda beyin paneli, skor/görev kutusunun (#hud) da altında kalır: onun yüksekliği --hud-h.
+const panelSizes = new ResizeObserver(() => {
   document.documentElement.style.setProperty('--toolbar-h', `${$('toolbar').offsetHeight}px`);
+  document.documentElement.style.setProperty('--hud-h', `${$('hud').offsetHeight}px`);
   brainView.resize();
-}).observe($('toolbar'));
+});
+panelSizes.observe($('toolbar'));
+panelSizes.observe($('hud'));
 $('lesion-btn').addEventListener('click', () => $('lesions').classList.toggle('open'));
 
 const LESIONS = {
@@ -242,11 +298,12 @@ const LESIONS = {
 };
 function applyLesions() {
   Object.assign(brain.p, BRAIN_DEFAULTS, ENVIRONMENTS[currentMap]);
-  let any = false;
+  activeLesions.clear();
   document.querySelectorAll('[data-lesion]').forEach((cb) => {
-    if (cb.checked) { Object.assign(brain.p, LESIONS[cb.dataset.lesion]); any = true; }
+    if (cb.checked) { Object.assign(brain.p, LESIONS[cb.dataset.lesion]); activeLesions.add(cb.dataset.lesion); }
   });
-  $('lesion-btn').classList.toggle('on', any);
+  $('lesion-btn').classList.toggle('on', activeLesions.size > 0);
+  renderMission();
 }
 document.querySelectorAll('[data-lesion]').forEach((cb) => cb.addEventListener('change', () => {
   applyLesions();
@@ -269,6 +326,7 @@ function resetFly() {
   seedFruits(world);
   $('log').innerHTML = '';
   naivePrefs = snapshotPrefs(brain);
+  prefNow = null;
   log('↺ Yeni sinek: hafızası boş, doğuştan tercihleri aynı');
 }
 
@@ -282,6 +340,9 @@ function openSummary(exhausted) {
   running = false;
   summaryOpen = true;
   fillSummary({ exhausted, stats: world.stats, seconds: world.time, naive: naivePrefs, now: snapshotPrefs(brain) });
+  const v = missions.view(missionCtx);
+  $('sum-missions').textContent = `Deneyler: ${'★'.repeat(v.stars)}${'☆'.repeat(v.total - v.stars)} (${v.stars}/${v.total})`
+    + (v.mission ? ` · sıradaki: ${v.mission.emoji} ${v.mission.title}` : ' · hepsi tamam 🏆');
   $('summary').classList.add('open');
   $('sum-continue').focus();
 }
@@ -355,7 +416,9 @@ function frame(now) {
     while (acc >= STEP && n < maxSteps) {
       const t0 = performance.now();
       if (auto) autoPlay.step(world, STEP);
-      handleEvents(world.step(STEP));
+      const events = world.step(STEP);
+      handleEvents(events);
+      checkMission(events);
       stepCost += (performance.now() - t0 - stepCost) * 0.1;
       acc -= STEP;
       n++;
@@ -363,7 +426,7 @@ function frame(now) {
     if (acc > STEP) acc = STEP;
     if (world.lastOut) panel.update(world.lastOut.panel, brain.p.gfTheta);
     prefT -= dt;
-    if (prefT <= 0) { prefT = 0.5; panel.updatePrefs(brain); }
+    if (prefT <= 0) { prefT = 0.5; prefNow = panel.updatePrefs(brain); renderMission(); }
     const s = world.stats;
     $('s-good').textContent = s.good;
     $('s-poison').textContent = s.poison + s.rotten;

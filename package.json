@@ -5,7 +5,7 @@
   "description": "Gerçek meyve sineği connectome'u ile çalışan 3D tarayıcı oyunu",
   "scripts": {
     "test": "node --test tests/*.test.mjs",
-    "test:hizli": "node --test tests/brain.test.mjs tests/summary.test.mjs tests/surum.test.mjs tests/validation.test.mjs tests/audio.test.mjs",
+    "test:hizli": "node --test tests/brain.test.mjs tests/summary.test.mjs tests/surum.test.mjs tests/validation.test.mjs tests/audio.test.mjs tests/missions.test.mjs",
     "lint": "eslint .",
     "surum": "node scripts/surum.mjs",
     "serve": "python3 -m http.server 8000 --directory docs",
