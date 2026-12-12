@@ -125,7 +125,7 @@ Meyvelerin kokuları gerçek uçucu bileşiklerin karışımıdır. Her bileşi�
 Model, yayınlanmış deneyleri **aynı koşullarla** tekrarlar ve sonuçları deneysel değerlerle yan yana koyar. Aynı kokular, aynı seyreltme (1:100 ≈ DoOR ölçümlerinin ölçeği), aynı karışım oranları ve aynı manipülasyonlar kullanılır. Model parametrelerinin hiçbiri bu karşılaştırmalara göre ayarlanmamıştır.
 
 ```bash
-npm run karsilastir    # → validation/RESULTS.md ve validation/results.json (~1,5 dk)
+npm run karsilastir    # → validation/RESULTS.md ve validation/results.json (~1-2 dk)
 ```
 
 | Deney | Deneysel sonuç | Model | Uyum |
@@ -136,6 +136,9 @@ npm run karsilastir    # → validation/RESULTS.md ve validation/results.json (~
 | APL susturulunca KC kodu (Lin 2014) | seyreklik düşer, kokular arası korelasyon artar | seyreklik 0,96 → 0,74; korelasyon 0,28 → 0,36 | uyumlu |
 | APL susturulunca öğrenilmiş ayırt etme (Lin 2014) | **benzer** çift (izoamil asetat : etil bütirat 4:1 ↔ 1:4) bozulur; **farklı** çiftler bozulmaz | benzer çiftte ayırt etmenin %4'ü kalır; farklı çiftlerde %137-149 | uyumlu |
 | Reseptör düzeyinde benzerlik (Lin 2014, Hallem verisi) | IA–EB r ≈ 0,5; δ-dekalakton ilişkisiz ve ~7 kat zayıf | r = 0,35; ilişkisiz; ama ~200 kat zayıf | kısmen |
+| Giant Fiber iki görsel özelliği topluyor (von Reyn 2017; Ache 2019) | LC4 açısal hızı, LPLC2 açısal boyutu taşır; GF ikisini toplar | iki tipten biri susturulunca GF eşiği daha geç aşılıyor (r/v 40 ms: 23° → 38° / 49°) | kısmen: modelde LPLC2 saf boyut değil, hız × boyut kodluyor |
+| LPLC2 susturulunca kaçış (Ache 2019) | LPLC2, GF aracılı kaçış için **gerekli** | LC4 tek başına GF eşiğini aşıyor; kaçış sürüyor | **uyumsuz** |
+| Hızlı yaklaşma (von Reyn 2014, 2017) | hızlıda GF'li kısa kalkış, yavaşta paralel devrelerle uzun kalkış | hızlıda GF yanıtı daha güçlü; ama her hızda GF ile kaçıyor | kısmen: modelde uzun kalkış yolu yok |
 | Duyarlılık: anahtar parametreler ±%25-30 | — | 6/6 varyantta karışım ve APL bulguları korunuyor | dayanıklı |
 
 **Öne çıkan sonuç:**
@@ -146,7 +149,9 @@ npm run karsilastir    # → validation/RESULTS.md ve validation/results.json (~
 * Kenyon hücresi oranı deneydekinden biraz yüksek.
 * δ-dekalakton DoOR'da deneydekinden çok daha zayıf.
 * Lin'in makalesinde kesin sayılar yalnız şekillerde olduğu için APL satırlarında yön ve seçicilik karşılaştırılıyor, mutlak değerler değil.
-* Giant Fiber'ın tepki eşiği ve doğuştan koku tercihleri (Knaden ve ark. 2012) için erişilebilir sayısal veri bulunamadı; bu davranışlar yalnızca nitel olarak doğrulandı.
+* **Kaçış yolu iki eksik gösterdi:** gerçek sinekte LPLC2 susturulunca Giant Fiber kaçışı kaybolur, modelde LC4 tek başına yetiyor; gerçek sineklerdeki yavaş "uzun kalkış" yolu (GF'den bağımsız paralel devreler) modelde yok. Parametreler bu bulgulara göre değiştirilmedi; düzeltme ayrı bir model adımıdır.
+* Kaçış satırları yalnız makale **özetlerindeki** niteliksel bulguları karşılaştırır: kalkış açısı ve zamanının sayısal değerleri makale metinlerinde ve bu çalışmada okunamadı.
+* **Doğuştan koku tercihleri doğrulanamadı.** En uygun veri, 110 kokunun davranışsal değerliğini ölçen Knaden ve ark. (2012) tablosu; ücretli erişimde. Modelin doğuştan tercihi 8 glomerülün literatür etiketinden öğrenildiği için o etiketlerle karşılaştırmak döngüsel olurdu.
 * Modele deneyden girdi olarak verilen değerler (kalibrasyonlar) karşılaştırma sayılmaz; tam liste `validation/RESULTS.md`'de.
 
 ## 📏 Ne kadar gerçek?
@@ -160,12 +165,12 @@ Tek bir yüzde bilimsel olarak anlamlı değil; boyut boyut durum:
 | **Sol/sağ ayrımı** | Ölçülmüş fizyolojik veri (Gaudry ve ark. 2013) |
 | **Beyin kapsamı** | Tüm beynin **%9,5**'i (13.183 / 138.639 nöron), sinapslarının **%5,2**'si (2,8 / 54,5 milyon). İlk hemibrain sürümünde bu oranlar %2,5 ve %1,6 idi. |
 | **Davranışlar** | Koku izleme, doğuştan kaçınma, ceza ile öğrenme, Giant Fiber kaçışı, sıcaktan kaçma, gece görmesi: **nitel olarak** literatürle uyumlu. |
-| **Deneylerle sayısal uyum** | Mushroom Body'nin koku kodlaması ve APL'ye bağlı ayırt etme 6 deneysel ölçümle karşılaştırıldı: 4'ü uyumlu, 1'i yakın, 1'i kısmen uyumlu (yukarıdaki tablo). |
+| **Deneylerle uyum** | Mushroom Body'nin koku kodlaması ve APL'ye bağlı ayırt etme 6 deneysel ölçümle karşılaştırıldı: 4'ü uyumlu, 1'i yakın, 1'i kısmen uyumlu. Giant Fiber kaçış yolu 3 bulguyla: 2'si kısmen uyumlu, 1'i uyumsuz (yukarıdaki tablo). Doğuştan koku tercihleri doğrulanamadı. |
 | **Nöron dinamiği** | Basit (ateşleme oranı); spike, nöromodülasyon ve kısa süreli sinaps plastisitesi yok |
 | **Beden** | Basit uçuş modeli |
 
 Gerçekçiliği artırmak için sıradaki adımlar:
-1. Kaçış eşiği ve doğuştan koku tercihleri için sayısal veriye ulaşıp karşılaştırmayı genişletmek.
+1. Kaçış yolunu deneylerle uyumlu hâle getirmek (LPLC2'nin gerekliliği, uzun kalkış yolu); doğuştan koku tercihleri için Knaden 2012 verisiyle karşılaştırma.
 2. Spike'lı model (Shiu ve ark. 2024).
 3. Fizik tabanlı beden (NeuroMechFly).
 
@@ -173,13 +178,13 @@ Gerçekçiliği artırmak için sıradaki adımlar:
 
 ```bash
 npm install          # bir kez: geliştirme araçları (ESLint)
-npm test             # 40 testin tamamı (~3-4 dk; uzun oyun simülasyonları dahil)
+npm test             # 44 testin tamamı (~3-4 dk; uzun oyun simülasyonları dahil)
 npm run test:hizli   # beyin modeli, özet, ses, görev, sürüm ve deney testleri (~35 sn)
 npm run lint         # ESLint: tanımsız değişken, kullanılmayan kod gibi hatalar
 npm run karsilastir  # deneylerle sayısal karşılaştırma raporu
 ```
 
-Testler her push'ta GitHub Actions ile otomatik çalışır (yukarıdaki rozet): önce lint ve sürüm etiketi kontrolü, sonra testler. 40 test hem devreleri hem davranışı doğrular. Birbirinden bağımsız simülasyonlar (farklı tohumlar ve haritalar) `tests/parallel.mjs` ile ayrı worker thread'lerde aynı anda çalışır; sonuçlar seri çalıştırmayla birebir aynıdır. Oyunun otomatik modunu birebir çalıştıran uzun testler de dahildir (`tests/game.test.mjs`). Örnekler:
+Testler her push'ta GitHub Actions ile otomatik çalışır (yukarıdaki rozet): önce lint ve sürüm etiketi kontrolü, sonra testler. 44 test hem devreleri hem davranışı doğrular. Birbirinden bağımsız simülasyonlar (farklı tohumlar ve haritalar) `tests/parallel.mjs` ile ayrı worker thread'lerde aynı anda çalışır; sonuçlar seri çalıştırmayla birebir aynıdır. Oyunun otomatik modunu birebir çalıştıran uzun testler de dahildir (`tests/game.test.mjs`). Örnekler:
 * **Yiyecek arama:** Sinek 8 birim uzaktaki muzu yalnızca koku izleyerek bulur (12 denemede ≥ 11).
 * **Çürük meyve:** Yakınında çürük meyve olsa da ona hiç konmaz.
 * **Öğrenme:** Etrafta yalnızca zehirli mersin varken birkaç lokmadan sonra yemeyi bırakır. Ceza mersini benzer meyvelerden en az 1,5 kat fazla etkiler (kısmi genelleme); muz ödülle eşleşince yeniden çekici olur, mersin ise düşük kalır.

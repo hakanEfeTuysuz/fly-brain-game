@@ -206,6 +206,60 @@ const LIN_PANEL = ['ethyl acetate', '3-octanol', 'butyl acetate', 'isopentyl ace
 }
 
 // ---------------------------------------------------------------------------
+// Kaçış: yaklaşan (looming) disk, Giant Fiber yolu. Deneylerdeki gibi uyaran 10°'den 180°'ye
+// büyür; r/v (yarıçap / hız) 10–80 ms. Disk sol gözde, 45° yan-önde. GF eşiği aşıldığı an kaçıştır.
+// ---------------------------------------------------------------------------
+const RV = [0.01, 0.02, 0.04, 0.08];
+function loom(rv, params = {}, dt = 0.001) {
+  const b = new FlyBrain(data, params);
+  const deg = Math.PI / 180;
+  let first = null, peak = 0;
+  for (let tau = rv / Math.tan(5 * deg); tau > 0.0005; tau -= dt) {   // tau: çarpışmaya kalan süre
+    const size = 2 * Math.atan(rv / tau);
+    const rate = (2 * rv) / (tau * tau + rv * rv);
+    const e = b.see([{ az: 45, el: 0, size, rate }], [], dt);
+    peak = Math.max(peak, e.gf);
+    if (!first && e.gf > b.p.gfTheta) first = { tau_ms: tau * 1000, aci: size / deg };
+  }
+  return { rv_ms: rv * 1000, gf_tepe: peak, kacis: first };
+}
+const at = (r) => (r.kacis ? `${r.kacis.aci.toFixed(0)}°` : 'kaçış yok');
+{
+  const rows = RV.map((rv) => ({ tam: loom(rv), lc4_yok: loom(rv, { lc4Gain: 0 }), lplc2_yok: loom(rv, { lplc2Gain: 0 }) }));
+  const both = rows.every((r) => r.lc4_yok.kacis?.aci > r.tam.kacis.aci && r.lplc2_yok.kacis?.aci > r.tam.kacis.aci);
+  add({
+    id: 'gf-iki-bilesen', deney: 'Giant Fiber iki görsel özelliği topluyor',
+    kaynak: 'von Reyn ve ark. 2017 (Neuron); Ache ve ark. 2019 (Curr Biol)',
+    kosul: 'yaklaşan disk, r/v 10–80 ms; LC4 ya da LPLC2 susturulur (model: lc4Gain / lplc2Gain = 0)',
+    deneysel: 'LC4 açısal hızı, LPLC2 açısal boyutu taşır; GF ikisini doğrusal toplar, biri gidince yanıt değişir',
+    model: `kaçış açısı (r/v 10→80 ms): tam ${rows.map((r) => at(r.tam)).join('/')}; LC4 yok ${rows.map((r) => at(r.lc4_yok)).join('/')}; LPLC2 yok ${rows.map((r) => at(r.lplc2_yok)).join('/')}`,
+    detay: rows,
+    uyum: both ? 'kısmen: iki tip de katkı veriyor; ama modelde LPLC2 saf boyut değil, hız × boyut kodluyor' : 'uyumsuz',
+  });
+  const lplc2Necessary = rows.every((r) => !r.lplc2_yok.kacis);
+  add({
+    id: 'lplc2-gerekli', deney: 'LPLC2 susturulunca GF kaçışı',
+    kaynak: 'Ache ve ark. 2019 (Curr Biol)',
+    kosul: 'yaklaşan disk, r/v 10–80 ms; LPLC2 sessiz (lplc2Gain = 0)',
+    deneysel: 'LPLC2, GF aracılı kaçış için gerekli',
+    model: `GF tepe yanıtı ${rows.map((r) => r.lplc2_yok.gf_tepe.toFixed(2)).join('/')} (eşik ${new FlyBrain(data).p.gfTheta}); kaçış ${rows.filter((r) => r.lplc2_yok.kacis).length}/${RV.length} hızda sürüyor`,
+    detay: rows.map((r) => ({ rv_ms: r.tam.rv_ms, lplc2_yok: r.lplc2_yok })),
+    uyum: lplc2Necessary ? 'uyumlu' : 'uyumsuz: modelde LC4 tek başına GF eşiğini aşıyor',
+  });
+  const peaks = rows.map((r) => r.tam.gf_tepe);
+  const fastStronger = peaks.every((p, i) => i === 0 || p <= peaks[i - 1]);
+  add({
+    id: 'hizli-loom', deney: 'Hızlı yaklaşma GF kaçışını öne çıkarır',
+    kaynak: 'von Reyn ve ark. 2017 (Neuron); von Reyn ve ark. 2014 (Nat Neurosci)',
+    kosul: 'yaklaşan disk, r/v 10 → 80 ms (hızlıdan yavaşa)',
+    deneysel: 'hızlı yaklaşmada GF aracılı kısa kalkış ağır basar; yavaşta paralel devrelerle uzun kalkış',
+    model: `GF tepe yanıtı ${peaks.map((p) => p.toFixed(2)).join(' → ')}; kaçış her hızda GF ile`,
+    detay: rows.map((r) => r.tam),
+    uyum: fastStronger ? 'kısmen: hızlıda GF yanıtı daha güçlü; ama modelde uzun kalkış yolu yok' : 'uyumsuz',
+  });
+}
+
+// ---------------------------------------------------------------------------
 // Duyarlılık analizi: sonuçlar anahtar parametrelerin ±%25–30 değişmesine dayanıklı mı?
 // ---------------------------------------------------------------------------
 {
@@ -253,8 +307,16 @@ const calibrations = [
   { deger: 'KC eşiği ve APL kazancı (meyve kokularında %7–11 seyreklik)', kaynak: 'Honegger 2011 / Lin 2014 aralığı' },
 ];
 
+// Doğrulanamayanlar: neden yapılamadığıyla birlikte açıkça yazılır
+const notValidated = [
+  { konu: 'Tek kokulara doğuştan tercih (çekici / itici)',
+    neden: 'Karşılaştırılacak en uygun veri, 110 kokunun davranışsal değerliğini ölçen Knaden ve ark. 2012 (Cell Reports) tablosu; makale ve ek tablosu ücretli erişimde, bu çalışmada okunamadı. Modelin doğuştan tercihi 8 glomerülün literatür etiketinden öğrenildiği için (Kalibrasyonlar), o etiketlerle yapılan bir karşılaştırma döngüsel olurdu.' },
+  { konu: 'Kaçış zamanlaması (hangi açıda / ne kadar önce sıçrıyor)',
+    neden: 'Kalkış açısı ve zamanının r/v\'ye bağlı sayısal değerleri (von Reyn 2014/2017, Ache 2019) makale metinlerinde; bu çalışmada metinlere erişilemedi (yalnızca özetler okundu). Yukarıdaki kaçış satırları yalnızca özetlerdeki niteliksel bulguları karşılaştırır.' },
+];
+
 fs.mkdirSync(new URL('.', import.meta.url), { recursive: true });
-fs.writeFileSync(new URL('results.json', import.meta.url), JSON.stringify({ results, calibrations }, null, 1));
+fs.writeFileSync(new URL('results.json', import.meta.url), JSON.stringify({ results, calibrations, notValidated }, null, 1));
 
 const md = [
   '# Deneylerle sayısal karşılaştırma',
@@ -268,6 +330,10 @@ const md = [
   '**Kalibrasyonlar** (karşılaştırma değildir; bu değerler modele deneyden girdi olarak verildi):',
   '',
   ...calibrations.map((c) => `* ${c.deger} (${c.kaynak})`),
+  '',
+  '**Henüz doğrulanamayanlar:**',
+  '',
+  ...notValidated.map((n) => `* **${n.konu}:** ${n.neden}`),
   '',
 ];
 fs.writeFileSync(new URL('RESULTS.md', import.meta.url), md.join('\n'));

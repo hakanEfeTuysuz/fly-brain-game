@@ -104,6 +104,9 @@ const DEFAULTS = {
   lcGain: 1.0,
   lcNoise: 0.0,
   lcTau: 0.0,
+  // Hücre tipine göre susturma (deneyler için; 0 = o tip sessiz). Oyunda hep 1.
+  lc4Gain: 1.0,
+  lplc2Gain: 1.0,
 };
 
 const relu = (x) => (x > 0 ? x : 0);
@@ -512,7 +515,7 @@ export class FlyBrain {
         const de = o.el - this.lcEl[i];
         const rf = Math.exp(-(da * da + de * de) / w2);
         const d = this.isLPLC2[i] ? (o.rate / p.lcScale) * Math.min(1, o.size / 0.35) : o.rate / p.lcScale;
-        drive[i] += rf * d * p.lcGain;
+        drive[i] += rf * d * p.lcGain * (this.isLPLC2[i] ? p.lplc2Gain : p.lc4Gain);
       }
     }
     const k = p.lcTau > 0 ? Math.min(1, dt / p.lcTau) : 1;

@@ -118,6 +118,219 @@
    "uyum": "uyumlu (benzer çift seçici olarak bozuluyor)"
   },
   {
+   "id": "gf-iki-bilesen",
+   "deney": "Giant Fiber iki görsel özelliği topluyor",
+   "kaynak": "von Reyn ve ark. 2017 (Neuron); Ache ve ark. 2019 (Curr Biol)",
+   "kosul": "yaklaşan disk, r/v 10–80 ms; LC4 ya da LPLC2 susturulur (model: lc4Gain / lplc2Gain = 0)",
+   "deneysel": "LC4 açısal hızı, LPLC2 açısal boyutu taşır; GF ikisini doğrusal toplar, biri gidince yanıt değişir",
+   "model": "kaçış açısı (r/v 10→80 ms): tam 13°/17°/23°/33°; LC4 yok 19°/26°/38°/54°; LPLC2 yok 24°/34°/49°/71°",
+   "detay": [
+    {
+     "tam": {
+      "rv_ms": 10,
+      "gf_tepe": 0.9992523193359375,
+      "kacis": {
+       "tau_ms": 88.30052302761341,
+       "aci": 12.922392050368526
+      }
+     },
+     "lc4_yok": {
+      "rv_ms": 10,
+      "gf_tepe": 0.5497353672981262,
+      "kacis": {
+       "tau_ms": 59.30052302761338,
+       "aci": 19.143762435320642
+      }
+     },
+     "lplc2_yok": {
+      "rv_ms": 10,
+      "gf_tepe": 0.44951683282852173,
+      "kacis": {
+       "tau_ms": 47.300523027613366,
+       "aci": 23.874719423299638
+      }
+     }
+    },
+    {
+     "tam": {
+      "rv_ms": 20,
+      "gf_tepe": 0.9930402636528015,
+      "kacis": {
+       "tau_ms": 133.60104605522676,
+       "aci": 17.02784448962395
+      }
+     },
+     "lc4_yok": {
+      "rv_ms": 20,
+      "gf_tepe": 0.5437196493148804,
+      "kacis": {
+       "tau_ms": 85.60104605522673,
+       "aci": 26.30158711955499
+      }
+     },
+     "lplc2_yok": {
+      "rv_ms": 20,
+      "gf_tepe": 0.44932037591934204,
+      "kacis": {
+       "tau_ms": 65.6010460552267,
+       "aci": 33.910116394606895
+      }
+     }
+    },
+    {
+     "tam": {
+      "rv_ms": 40,
+      "gf_tepe": 0.9737340807914734,
+      "kacis": {
+       "tau_ms": 195.20209211045346,
+       "aci": 23.160996835613467
+      }
+     },
+     "lc4_yok": {
+      "rv_ms": 40,
+      "gf_tepe": 0.5268263816833496,
+      "kacis": {
+       "tau_ms": 117.2020921104534,
+       "aci": 37.68860559601647
+      }
+     },
+     "lplc2_yok": {
+      "rv_ms": 40,
+      "gf_tepe": 0.446907639503479,
+      "kacis": {
+       "tau_ms": 88.20209211045338,
+       "aci": 48.78896242004564
+      }
+     }
+    },
+    {
+     "tam": {
+      "rv_ms": 80,
+      "gf_tepe": 0.9381821155548096,
+      "kacis": {
+       "tau_ms": 270.4041842209068,
+       "aci": 32.9620620356068
+      }
+     },
+     "lc4_yok": {
+      "rv_ms": 80,
+      "gf_tepe": 0.501603364944458,
+      "kacis": {
+       "tau_ms": 156.40418422090673,
+       "aci": 54.17905818128817
+      }
+     },
+     "lplc2_yok": {
+      "rv_ms": 80,
+      "gf_tepe": 0.4365784823894501,
+      "kacis": {
+       "tau_ms": 111.4041842209067,
+       "aci": 71.36469962093634
+      }
+     }
+    }
+   ],
+   "uyum": "kısmen: iki tip de katkı veriyor; ama modelde LPLC2 saf boyut değil, hız × boyut kodluyor"
+  },
+  {
+   "id": "lplc2-gerekli",
+   "deney": "LPLC2 susturulunca GF kaçışı",
+   "kaynak": "Ache ve ark. 2019 (Curr Biol)",
+   "kosul": "yaklaşan disk, r/v 10–80 ms; LPLC2 sessiz (lplc2Gain = 0)",
+   "deneysel": "LPLC2, GF aracılı kaçış için gerekli",
+   "model": "GF tepe yanıtı 0,45/0,45/0,45/0,44 (eşik 0,38); kaçış 4/4 hızda sürüyor",
+   "detay": [
+    {
+     "rv_ms": 10,
+     "lplc2_yok": {
+      "rv_ms": 10,
+      "gf_tepe": 0.44951683282852173,
+      "kacis": {
+       "tau_ms": 47.300523027613366,
+       "aci": 23.874719423299638
+      }
+     }
+    },
+    {
+     "rv_ms": 20,
+     "lplc2_yok": {
+      "rv_ms": 20,
+      "gf_tepe": 0.44932037591934204,
+      "kacis": {
+       "tau_ms": 65.6010460552267,
+       "aci": 33.910116394606895
+      }
+     }
+    },
+    {
+     "rv_ms": 40,
+     "lplc2_yok": {
+      "rv_ms": 40,
+      "gf_tepe": 0.446907639503479,
+      "kacis": {
+       "tau_ms": 88.20209211045338,
+       "aci": 48.78896242004564
+      }
+     }
+    },
+    {
+     "rv_ms": 80,
+     "lplc2_yok": {
+      "rv_ms": 80,
+      "gf_tepe": 0.4365784823894501,
+      "kacis": {
+       "tau_ms": 111.4041842209067,
+       "aci": 71.36469962093634
+      }
+     }
+    }
+   ],
+   "uyum": "uyumsuz: modelde LC4 tek başına GF eşiğini aşıyor"
+  },
+  {
+   "id": "hizli-loom",
+   "deney": "Hızlı yaklaşma GF kaçışını öne çıkarır",
+   "kaynak": "von Reyn ve ark. 2017 (Neuron); von Reyn ve ark. 2014 (Nat Neurosci)",
+   "kosul": "yaklaşan disk, r/v 10 → 80 ms (hızlıdan yavaşa)",
+   "deneysel": "hızlı yaklaşmada GF aracılı kısa kalkış ağır basar; yavaşta paralel devrelerle uzun kalkış",
+   "model": "GF tepe yanıtı 1,00 → 0,99 → 0,97 → 0,94; kaçış her hızda GF ile",
+   "detay": [
+    {
+     "rv_ms": 10,
+     "gf_tepe": 0.9992523193359375,
+     "kacis": {
+      "tau_ms": 88.30052302761341,
+      "aci": 12.922392050368526
+     }
+    },
+    {
+     "rv_ms": 20,
+     "gf_tepe": 0.9930402636528015,
+     "kacis": {
+      "tau_ms": 133.60104605522676,
+      "aci": 17.02784448962395
+     }
+    },
+    {
+     "rv_ms": 40,
+     "gf_tepe": 0.9737340807914734,
+     "kacis": {
+      "tau_ms": 195.20209211045346,
+      "aci": 23.160996835613467
+     }
+    },
+    {
+     "rv_ms": 80,
+     "gf_tepe": 0.9381821155548096,
+     "kacis": {
+      "tau_ms": 270.4041842209068,
+      "aci": 32.9620620356068
+     }
+    }
+   ],
+   "uyum": "kısmen: hızlıda GF yanıtı daha güçlü; ama modelde uzun kalkış yolu yok"
+  },
+  {
    "id": "duyarlilik",
    "deney": "Duyarlılık: KC eşiği, APL kazancı ve MB kazancı ±%25–30",
    "kaynak": "—",
@@ -189,6 +402,16 @@
   {
    "deger": "KC eşiği ve APL kazancı (meyve kokularında %7–11 seyreklik)",
    "kaynak": "Honegger 2011 / Lin 2014 aralığı"
+  }
+ ],
+ "notValidated": [
+  {
+   "konu": "Tek kokulara doğuştan tercih (çekici / itici)",
+   "neden": "Karşılaştırılacak en uygun veri, 110 kokunun davranışsal değerliğini ölçen Knaden ve ark. 2012 (Cell Reports) tablosu; makale ve ek tablosu ücretli erişimde, bu çalışmada okunamadı. Modelin doğuştan tercihi 8 glomerülün literatür etiketinden öğrenildiği için (Kalibrasyonlar), o etiketlerle yapılan bir karşılaştırma döngüsel olurdu."
+  },
+  {
+   "konu": "Kaçış zamanlaması (hangi açıda / ne kadar önce sıçrıyor)",
+   "neden": "Kalkış açısı ve zamanının r/v'ye bağlı sayısal değerleri (von Reyn 2014/2017, Ache 2019) makale metinlerinde; bu çalışmada metinlere erişilemedi (yalnızca özetler okundu). Yukarıdaki kaçış satırları yalnızca özetlerdeki niteliksel bulguları karşılaştırır."
   }
  ]
 }

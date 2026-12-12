@@ -46,3 +46,19 @@ test('Lin ve ark. 2014: APL olmadan benzer kokuların ayırt edilmesi seçici ol
   assert.ok(sim < 0.5, `benzer çiftte ayırt etmenin %${(100 * sim).toFixed(0)}'i kaldı`);
   assert.ok(dis > 0.8, `farklı çiftte ayırt etmenin %${(100 * dis).toFixed(0)}'i kaldı`);
 });
+
+test('von Reyn 2017 / Ache 2019: GF yanıtına hem LC4 (hız) hem LPLC2 (boyut) katkı verir', () => {
+  // Yaklaşan disk (r/v = 40 ms): hangi tip susturulursa GF eşiği daha geç, disk daha büyükken aşılır.
+  const escapeAngle = (params) => {
+    const b = new FlyBrain(data, params);
+    const rv = 0.04, dt = 0.001, deg = Math.PI / 180;
+    for (let tau = rv / Math.tan(5 * deg); tau > 0.0005; tau -= dt) {
+      const size = 2 * Math.atan(rv / tau);
+      if (b.see([{ az: 45, el: 0, size, rate: (2 * rv) / (tau * tau + rv * rv) }], [], dt).gf > b.p.gfTheta) return size / deg;
+    }
+    return Infinity;
+  };
+  const full = escapeAngle({}), noLC4 = escapeAngle({ lc4Gain: 0 }), noLPLC2 = escapeAngle({ lplc2Gain: 0 });
+  assert.ok(full < 40, `tam devre: ${full.toFixed(0)}°`);
+  assert.ok(noLC4 > full + 5 && noLPLC2 > full + 5, `tam ${full.toFixed(0)}°, LC4 yok ${noLC4.toFixed(0)}°, LPLC2 yok ${noLPLC2.toFixed(0)}°`);
+});
