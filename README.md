@@ -139,6 +139,8 @@ npm run karsilastir    # → validation/RESULTS.md ve validation/results.json (~
 | Giant Fiber iki görsel özelliği topluyor (von Reyn 2017; Ache 2019) | LC4 açısal hızı, LPLC2 açısal boyutu taşır; GF ikisini toplar | iki tipten biri susturulunca GF eşiği daha geç aşılıyor (r/v 40 ms: 23° → 38° / 49°) | kısmen: modelde LPLC2 saf boyut değil, hız × boyut kodluyor |
 | LPLC2 susturulunca kaçış (Ache 2019) | LPLC2, GF aracılı kaçış için **gerekli** | LC4 tek başına GF eşiğini aşıyor; kaçış sürüyor | **uyumsuz** |
 | Hızlı yaklaşma (von Reyn 2014, 2017) | hızlıda GF'li kısa kalkış, yavaşta paralel devrelerle uzun kalkış | hızlıda GF yanıtı daha güçlü; ama her hızda GF ile kaçıyor | kısmen: modelde uzun kalkış yolu yok |
+| Doğuştan değerlik bağlantılardan genelleniyor mu? (iç test) | bağlantılar değerlik taşısaydı, gizlenen bir etiket kalanlardan tahmin edilebilirdi | gizlenen etiketin işareti 3/8 doğru; rastgele etiket kümeleri ortalama 4,1/8 (p = 0,82) | **genellenmiyor** |
+| Oyunun doğuştan tercihleri tek bir etikete bağlı mı? | — | 8 etiketin hangisi çıkarılsa meyveler çekici, çürük itici kalıyor | dayanıklı |
 | Duyarlılık: anahtar parametreler ±%25-30 | — | 6/6 varyantta karışım ve APL bulguları korunuyor | dayanıklı |
 
 **Öne çıkan sonuç:**
@@ -151,6 +153,7 @@ npm run karsilastir    # → validation/RESULTS.md ve validation/results.json (~
 * Lin'in makalesinde kesin sayılar yalnız şekillerde olduğu için APL satırlarında yön ve seçicilik karşılaştırılıyor, mutlak değerler değil.
 * **Kaçış yolu iki eksik gösterdi:** gerçek sinekte LPLC2 susturulunca Giant Fiber kaçışı kaybolur, modelde LC4 tek başına yetiyor; gerçek sineklerdeki yavaş "uzun kalkış" yolu (GF'den bağımsız paralel devreler) modelde yok. Parametreler bu bulgulara göre değiştirilmedi; düzeltme ayrı bir model adımıdır.
 * Kaçış satırları yalnız makale **özetlerindeki** niteliksel bulguları karşılaştırır: kalkış açısı ve zamanının sayısal değerleri makale metinlerinde ve bu çalışmada okunamadı.
+* **Doğuştan tercih bir kalibrasyondur, tahmin değil.** Lateral Horn okuması 8 glomerülün literatür etiketine (5 çekici, 3 itici) uydurulur; diğer glomerüller nötr sayılır. İç test, FlyWire'ın PN→LH bağlantılarının bu etiketlerin ötesine genellenen bir değerlik bilgisi taşımadığını gösteriyor: model, gizlenen bir etiketi rastgele etiket kümelerinden daha iyi tahmin edemiyor. Yani sineğin meyveyi sevmesi ve çürükten kaçması bağlantılardan kendiliğinden çıkmıyor; etiketlerden geliyor. Oyun açısından sonuç tek bir etikete bağlı değil (her meyve birden çok etiketli glomerülü uyarıyor).
 * **Doğuştan koku tercihleri doğrulanamadı.** En uygun veri, 110 kokunun davranışsal değerliğini ölçen Knaden ve ark. (2012) tablosu; ücretli erişimde. Modelin doğuştan tercihi 8 glomerülün literatür etiketinden öğrenildiği için o etiketlerle karşılaştırmak döngüsel olurdu.
 * Modele deneyden girdi olarak verilen değerler (kalibrasyonlar) karşılaştırma sayılmaz; tam liste `validation/RESULTS.md`'de.
 
@@ -164,7 +167,7 @@ Tek bir yüzde bilimsel olarak anlamlı değil; boyut boyut durum:
 | **Koku girdisi** | Gerçek veri: her meyve, gerçek uçucu bileşiklerin karışımı; bileşiklerin reseptörlere etkisi DoOR'un ölçümlerinden. Karışım oranları basitleştirilmiş. |
 | **Sol/sağ ayrımı** | Ölçülmüş fizyolojik veri (Gaudry ve ark. 2013) |
 | **Beyin kapsamı** | Tüm beynin **%9,5**'i (13.183 / 138.639 nöron), sinapslarının **%5,2**'si (2,8 / 54,5 milyon). İlk hemibrain sürümünde bu oranlar %2,5 ve %1,6 idi. |
-| **Davranışlar** | Koku izleme, doğuştan kaçınma, ceza ile öğrenme, Giant Fiber kaçışı, sıcaktan kaçma, gece görmesi: **nitel olarak** literatürle uyumlu. |
+| **Davranışlar** | Koku izleme, doğuştan kaçınma, ceza ile öğrenme, Giant Fiber kaçışı, sıcaktan kaçma, gece görmesi: **nitel olarak** literatürle uyumlu. Doğuştan tercih 8 literatür etiketinden öğrenilir; bağlantılardan kendiliğinden çıkmaz. |
 | **Deneylerle uyum** | Mushroom Body'nin koku kodlaması ve APL'ye bağlı ayırt etme 6 deneysel ölçümle karşılaştırıldı: 4'ü uyumlu, 1'i yakın, 1'i kısmen uyumlu. Giant Fiber kaçış yolu 3 bulguyla: 2'si kısmen uyumlu, 1'i uyumsuz (yukarıdaki tablo). Doğuştan koku tercihleri doğrulanamadı. |
 | **Nöron dinamiği** | Basit (ateşleme oranı); spike, nöromodülasyon ve kısa süreli sinaps plastisitesi yok |
 | **Beden** | Basit uçuş modeli |
@@ -178,13 +181,13 @@ Gerçekçiliği artırmak için sıradaki adımlar:
 
 ```bash
 npm install          # bir kez: geliştirme araçları (ESLint)
-npm test             # 44 testin tamamı (~3-4 dk; uzun oyun simülasyonları dahil)
+npm test             # 45 testin tamamı (~3-4 dk; uzun oyun simülasyonları dahil)
 npm run test:hizli   # beyin modeli, özet, ses, görev, sürüm ve deney testleri (~35 sn)
 npm run lint         # ESLint: tanımsız değişken, kullanılmayan kod gibi hatalar
 npm run karsilastir  # deneylerle sayısal karşılaştırma raporu
 ```
 
-Testler her push'ta GitHub Actions ile otomatik çalışır (yukarıdaki rozet): önce lint ve sürüm etiketi kontrolü, sonra testler. 44 test hem devreleri hem davranışı doğrular. Birbirinden bağımsız simülasyonlar (farklı tohumlar ve haritalar) `tests/parallel.mjs` ile ayrı worker thread'lerde aynı anda çalışır; sonuçlar seri çalıştırmayla birebir aynıdır. Oyunun otomatik modunu birebir çalıştıran uzun testler de dahildir (`tests/game.test.mjs`). Örnekler:
+Testler her push'ta GitHub Actions ile otomatik çalışır (yukarıdaki rozet): önce lint ve sürüm etiketi kontrolü, sonra testler. 45 test hem devreleri hem davranışı doğrular. Birbirinden bağımsız simülasyonlar (farklı tohumlar ve haritalar) `tests/parallel.mjs` ile ayrı worker thread'lerde aynı anda çalışır; sonuçlar seri çalıştırmayla birebir aynıdır. Oyunun otomatik modunu birebir çalıştıran uzun testler de dahildir (`tests/game.test.mjs`). Örnekler:
 * **Yiyecek arama:** Sinek 8 birim uzaktaki muzu yalnızca koku izleyerek bulur (12 denemede ≥ 11).
 * **Çürük meyve:** Yakınında çürük meyve olsa da ona hiç konmaz.
 * **Öğrenme:** Etrafta yalnızca zehirli mersin varken birkaç lokmadan sonra yemeyi bırakır. Ceza mersini benzer meyvelerden en az 1,5 kat fazla etkiler (kısmi genelleme); muz ödülle eşleşince yeniden çekici olur, mersin ise düşük kalır.

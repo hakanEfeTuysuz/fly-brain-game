@@ -436,8 +436,9 @@ export class FlyBrain {
     // Tek glomerül uyarımlarına üçüncü düzey nöron tepkileri → etiketlere ridge regresyon
     // (her yarıküre ayrı). Değerlik, PN→LH bağlantılarının oluşturduğu temsilden okunur.
     this.lhReadout = new Float32Array(this.n.lh);
-    const att = new Set(INNATE_LABELS.attractive);
-    const av = new Set(INNATE_LABELS.aversive);
+    const labels = this.p.innateLabels ?? INNATE_LABELS;   // deneyler için değiştirilebilir
+    const att = new Set(labels.attractive);
+    const av = new Set(labels.aversive);
     const X = [];
     const y = [];
     for (const g of this.glomeruli) {

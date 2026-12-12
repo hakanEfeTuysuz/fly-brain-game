@@ -7,7 +7,7 @@
 // karşılık gelir. Hiçbir model parametresi bu karşılaştırmalara göre ayarlanmamıştır; KC eşiği ve APL
 // kazancı yalnızca meyve kokularında %7–11 seyreklik için ayarlanmıştı (README).
 import fs from 'node:fs';
-import { FlyBrain, withOdors } from '../docs/js/brain.js';
+import { FlyBrain, INNATE_LABELS, withOdors } from '../docs/js/brain.js';
 
 const read = (p) => JSON.parse(fs.readFileSync(new URL(p, import.meta.url)));
 const odors = read('../docs/data/odors.json');
@@ -256,6 +256,108 @@ const at = (r) => (r.kacis ? `${r.kacis.aci.toFixed(0)}°` : 'kaçış yok');
     model: `GF tepe yanıtı ${peaks.map((p) => p.toFixed(2)).join(' → ')}; kaçış her hızda GF ile`,
     detay: rows.map((r) => r.tam),
     uyum: fastStronger ? 'kısmen: hızlıda GF yanıtı daha güçlü; ama modelde uzun kalkış yolu yok' : 'uyumsuz',
+  });
+}
+
+// ---------------------------------------------------------------------------
+// Doğuştan değerlik: Lateral Horn okuması 8 glomerülün literatür etiketine uydurulur (Kalibrasyonlar).
+// (a) Bağlantılar değerlik taşıyor mu? Her etiket tek tek gizlenir, okuma kalan etiketlerle yeniden
+//     eğitilir ve gizlenen glomerülün işareti tahmin edilir (leave-one-out). Gerçek etiketlerin başarısı,
+//     rastgele seçilmiş 5 çekici + 3 itici glomerül kümeleriyle karşılaştırılır.
+// (b) Oyun etiket seçimine ne kadar bağlı? Her etiket çıkarılıp meyve tercihleri yeniden ölçülür.
+// ---------------------------------------------------------------------------
+{
+  const b = new FlyBrain(data);
+  const G = b.glomeruli;
+  // Satırlar: her glomerül × iki yoğunluk (modeldeki fitInnateReadout ile aynı) + sıfır satırı
+  const rows = [];
+  for (const g of G) {
+    for (const c of [0.05, 0.8]) {
+      rows.push({ g, c, x: b.lhRates(b.runAL(b.zeroAL(), b.ornStim({ [g]: c }, { [g]: c }), b.p.settleIters).pn) });
+    }
+  }
+  rows.push({ g: null, c: 0, x: new Float32Array(b.n.lh) });
+  // Yarıküre başına benzerlik (Gram) matrisi bir kez hesaplanır; her eğitim bunun alt matrisini kullanır
+  const gram = [0, 1].map((side) => {
+    const idx = [];
+    for (let i = 0; i < b.n.lh; i++) if (b.side.lh[i] === side) idx.push(i);
+    const xs = rows.map((r) => Float64Array.from(idx, (i) => r.x[i]));
+    return xs.map((a) => xs.map((c) => { let t = 0; for (let i = 0; i < a.length; i++) t += a[i] * c[i]; return t; }));
+  });
+  const solveLin = (A, y) => {
+    const n = y.length;
+    const M = A.map((r, i) => [...r, y[i]]);
+    for (let c = 0; c < n; c++) {
+      let piv = c;
+      for (let r = c + 1; r < n; r++) if (Math.abs(M[r][c]) > Math.abs(M[piv][c])) piv = r;
+      [M[c], M[piv]] = [M[piv], M[c]];
+      for (let r = 0; r < n; r++) {
+        if (r === c) continue;
+        const f = M[r][c] / M[c][c];
+        for (let k = c; k <= n; k++) M[r][k] -= f * M[c][k];
+      }
+    }
+    return M.map((r, i) => r[n] / r[i]);
+  };
+  /** Etiketlerle (gizlenen hariç) eğitip gizlenen glomerülün c = 0,8'deki değerliğini tahmin eder. */
+  const predictHeldOut = (lab, held) => {
+    const train = rows.map((r, i) => i).filter((i) => rows[i].g !== held);
+    const test = rows.findIndex((r) => r.g === held && r.c === 0.8);
+    let v = 0;
+    for (const K of gram) {
+      const Ks = train.map((i) => train.map((j) => K[i][j]));
+      const lam = 0.05 * (Ks.reduce((t, r, i) => t + r[i], 0) / Ks.length) + 1e-9;
+      Ks.forEach((r, i) => { r[i] += lam; });
+      const alpha = solveLin(Ks, train.map((i) => lab[rows[i].g] ?? 0));
+      train.forEach((i, k) => { v += alpha[k] * K[i][test]; });
+    }
+    return v;
+  };
+  const looCorrect = (att, av) => {
+    const lab = Object.fromEntries([...att.map((g) => [g, 1]), ...av.map((g) => [g, -1])]);
+    const pred = Object.fromEntries([...att, ...av].map((g) => [g, predictHeldOut(lab, g)]));
+    return { correct: Object.entries(pred).filter(([g, v]) => Math.sign(v) === lab[g]).length, pred };
+  };
+  const real = looCorrect(INNATE_LABELS.attractive, INNATE_LABELS.aversive);
+  let seed = 12345;
+  const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  const nullScores = [];
+  for (let k = 0; k < 200; k++) {
+    const perm = G.map((g) => [rnd(), g]).sort((a, c) => a[0] - c[0]).map(([, g]) => g);
+    nullScores.push(looCorrect(perm.slice(0, 5), perm.slice(5, 8)).correct);
+  }
+  const nullMean = nullScores.reduce((a, c) => a + c, 0) / nullScores.length;
+  const p = (nullScores.filter((x) => x >= real.correct).length + 1) / (nullScores.length + 1);
+  const nLab = INNATE_LABELS.attractive.length + INNATE_LABELS.aversive.length;
+  add({
+    id: 'dogustan-genelleme', deney: 'Doğuştan değerlik bağlantılardan genelleniyor mu?',
+    kaynak: '— (iç tutarlılık testi; etiketler: Kalibrasyonlar)',
+    kosul: `${nLab} etiketten biri gizlenir, LH okuması kalanlarla yeniden eğitilir, gizlenenin işareti tahmin edilir; 200 rastgele 5+3 glomerül kümesiyle karşılaştırılır`,
+    deneysel: 'PN→LH bağlantıları değerlik taşısaydı gerçek etiketler rastgele kümelerden belirgin şekilde iyi tahmin edilirdi',
+    model: `gerçek etiketler: ${real.correct}/${nLab} doğru; rastgele kümeler: ortalama ${nullMean.toFixed(1)}/${nLab} (p = ${p.toFixed(2)})`,
+    detay: { gizlenen_tahmin: real.pred, rastgele_dagilim: nullScores },
+    uyum: p < 0.05 ? 'genelleniyor' : 'genellenmiyor: doğuştan değerlik bağlantılardan değil, etiketlerden geliyor',
+  });
+
+  const fruits = ['muz', 'elma', 'cilek', 'mersin', 'curuk'];
+  const prefs = (labels) => {
+    const bb = new FlyBrain(data, labels ? { innateLabels: labels } : {});
+    return Object.fromEntries(fruits.map((o) => [o, bb.preference(o).lh]));
+  };
+  const full = prefs(null);
+  const drops = [...INNATE_LABELS.attractive, ...INNATE_LABELS.aversive].map((g) => {
+    const v = prefs({ attractive: INNATE_LABELS.attractive.filter((x) => x !== g), aversive: INNATE_LABELS.aversive.filter((x) => x !== g) });
+    return { cikan: g, ...v, korunur: v.muz > 0 && v.elma > 0 && v.cilek > 0 && v.mersin > 0 && v.curuk < 0 };
+  });
+  const kept = drops.filter((d) => d.korunur).length;
+  const worstRot = drops.reduce((a, d) => (d.curuk > a.curuk ? d : a));
+  add({
+    id: 'dogustan-dayaniklilik', deney: 'Oyunun doğuştan tercihleri etiket seçimine ne kadar bağlı?',
+    kaynak: '—', kosul: `${nLab} etiketin her biri tek tek çıkarılır; meyvelerin doğuştan (LH) değerliği yeniden ölçülür`,
+    deneysel: '(meyveler çekici, çürük meyve itici kalmalı)',
+    model: `${kept}/${drops.length} durumda korunuyor; en büyük etki: ${worstRot.cikan} çıkınca çürük ${full.curuk.toFixed(1)} → ${worstRot.curuk.toFixed(1)}`,
+    detay: { tam: full, cikarilinca: drops },
+    uyum: kept === drops.length ? 'dayanıklı (her meyve birden çok etiketli glomerülü uyarıyor)' : 'etikete duyarlı',
   });
 }
 

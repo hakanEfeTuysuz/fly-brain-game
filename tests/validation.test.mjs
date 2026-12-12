@@ -62,3 +62,13 @@ test('von Reyn 2017 / Ache 2019: GF yanıtına hem LC4 (hız) hem LPLC2 (boyut) 
   assert.ok(full < 40, `tam devre: ${full.toFixed(0)}°`);
   assert.ok(noLC4 > full + 5 && noLPLC2 > full + 5, `tam ${full.toFixed(0)}°, LC4 yok ${noLC4.toFixed(0)}°, LPLC2 yok ${noLPLC2.toFixed(0)}°`);
 });
+
+test('Doğuştan tercihler tek bir etikete bağlı değil: etiket çıkarılınca meyve çekici, çürük itici kalır', async () => {
+  const { INNATE_LABELS } = await import('../docs/js/brain.js');
+  for (const g of ['DM1', 'DA2', 'V']) {
+    const labels = { attractive: INNATE_LABELS.attractive.filter((x) => x !== g), aversive: INNATE_LABELS.aversive.filter((x) => x !== g) };
+    const b = new FlyBrain(data, { innateLabels: labels });
+    for (const o of ['muz', 'elma', 'cilek', 'mersin']) assert.ok(b.preference(o).lh > 0, `${g} çıkınca ${o}: ${b.preference(o).lh.toFixed(2)}`);
+    assert.ok(b.preference('curuk').lh < 0, `${g} çıkınca çürük: ${b.preference('curuk').lh.toFixed(2)}`);
+  }
+});
