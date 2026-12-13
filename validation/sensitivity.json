@@ -1,0 +1,442 @@
+{
+ "checks": {
+  "dogustan": "meyveler çekici, çürük meyve itici",
+  "seyreklik": "meyve kokularında KC'lerin %2–15'i aktif (tests/brain.test.mjs ile aynı aralık)",
+  "ogrenme": "iki cezadan sonra mersinden kaçar, muzu hâlâ sever",
+  "koku_donus": "koku soldan gelince sola döner",
+  "sicak": "sıcak (VP2) itici",
+  "kacis": "yaklaşan terliğe 0,8–2,5 birimde sıçrar (şimdiki: 1,4)"
+ },
+ "rows": [
+  {
+   "parametre": "ornFloor",
+   "deger": 0.001,
+   "kaynak": "davranış",
+   "aciklama": "log kodlamanın alt ucu; meyvenin uzaktan kokusu hissedilsin",
+   "bozulan": {
+    "0.75": [],
+    "1.25": []
+   }
+  },
+  {
+   "parametre": "ornRef",
+   "deger": 1.5,
+   "kaynak": "davranış",
+   "aciklama": "log kodlamanın üst ucu",
+   "bozulan": {
+    "0.75": [],
+    "1.25": []
+   }
+  },
+  {
+   "parametre": "gOP",
+   "deger": 1,
+   "kaynak": "yöntem",
+   "aciklama": "referans kazanç (diğer kazançlar buna göre)",
+   "bozulan": {
+    "0.75": [],
+    "1.25": []
+   }
+  },
+  {
+   "parametre": "ipsiRelease",
+   "deger": 1.4,
+   "kaynak": "literatür",
+   "aciklama": "aynı taraf ORN→PN salım üstünlüğü ×1,4 (Gaudry ve ark. 2013)",
+   "bozulan": {
+    "0.75": [],
+    "1.25": []
+   }
+  },
+  {
+   "parametre": "gLPe",
+   "deger": 0.3,
+   "kaynak": "davranış",
+   "aciklama": "LN→PN uyarıcı; baskılayıcıdan zayıf (nitel: Olsen & Wilson 2008)",
+   "bozulan": {
+    "0.75": [],
+    "1.25": []
+   }
+  },
+  {
+   "parametre": "gLPi",
+   "deger": 2,
+   "kaynak": "davranış",
+   "aciklama": "LN→PN baskılayıcı; yanal inhibisyon baskın (nitel: Olsen & Wilson 2008)",
+   "bozulan": {
+    "0.75": [
+     "seyreklik"
+    ],
+    "1.25": [
+     "ogrenme"
+    ]
+   }
+  },
+  {
+   "parametre": "gPP",
+   "deger": 0.2,
+   "kaynak": "davranış",
+   "aciklama": "PN→PN bağlantı kazancı",
+   "bozulan": {
+    "0.75": [
+     "ogrenme"
+    ],
+    "1.25": []
+   }
+  },
+  {
+   "parametre": "gOL",
+   "deger": 2,
+   "kaynak": "davranış",
+   "aciklama": "ORN→LN bağlantı kazancı",
+   "bozulan": {
+    "0.75": [],
+    "1.25": []
+   }
+  },
+  {
+   "parametre": "gPL",
+   "deger": 0.8,
+   "kaynak": "davranış",
+   "aciklama": "PN→LN bağlantı kazancı",
+   "bozulan": {
+    "0.75": [],
+    "1.25": []
+   }
+  },
+  {
+   "parametre": "gLLe",
+   "deger": 0.3,
+   "kaynak": "davranış",
+   "aciklama": "LN→LN uyarıcı bağlantı kazancı",
+   "bozulan": {
+    "0.75": [],
+    "1.25": []
+   }
+  },
+  {
+   "parametre": "gLLi",
+   "deger": 1,
+   "kaynak": "davranış",
+   "aciklama": "LN→LN baskılayıcı bağlantı kazancı",
+   "bozulan": {
+    "0.75": [],
+    "1.25": []
+   }
+  },
+  {
+   "parametre": "gLOe",
+   "deger": 0.2,
+   "kaynak": "davranış",
+   "aciklama": "LN→ORN presinaptik uyarıcı kazanç",
+   "bozulan": {
+    "0.75": [],
+    "1.25": []
+   }
+  },
+  {
+   "parametre": "gLOi",
+   "deger": 0.6,
+   "kaynak": "davranış",
+   "aciklama": "LN→ORN presinaptik baskılayıcı (nitel: Olsen & Wilson 2008)",
+   "bozulan": {
+    "0.75": [],
+    "1.25": []
+   }
+  },
+  {
+   "parametre": "pnTheta",
+   "deger": 0.05,
+   "kaynak": "davranış",
+   "aciklama": "PN ateşleme eşiği",
+   "bozulan": {
+    "0.75": [],
+    "1.25": []
+   }
+  },
+  {
+   "parametre": "alAlpha",
+   "deger": 0.5,
+   "kaynak": "yöntem",
+   "aciklama": "her yinelemede dengeye yaklaşma oranı",
+   "bozulan": {
+    "0.75": [],
+    "1.25": []
+   }
+  },
+  {
+   "parametre": "alIters",
+   "deger": 3,
+   "kaynak": "yöntem",
+   "aciklama": "oyun adımı başına yineleme",
+   "bozulan": {
+    "0.75": [],
+    "1.25": []
+   }
+  },
+  {
+   "parametre": "settleIters",
+   "deger": 14,
+   "kaynak": "yöntem",
+   "aciklama": "tek seferlik değerlendirmede yineleme",
+   "bozulan": {
+    "0.75": [],
+    "1.25": []
+   }
+  },
+  {
+   "parametre": "latGain",
+   "deger": 600,
+   "kaynak": "davranış",
+   "aciklama": "iki anten farkı → dönüş; sinek koku izini takip edebilsin",
+   "bozulan": {
+    "0.75": [],
+    "1.25": []
+   }
+  },
+  {
+   "parametre": "valGate",
+   "deger": 3,
+   "kaynak": "davranış",
+   "aciklama": "zayıf kokuda hafif dönüş",
+   "bozulan": {
+    "0.75": [],
+    "1.25": []
+   }
+  },
+  {
+   "parametre": "kcTheta",
+   "deger": 0.15,
+   "kaynak": "hedef",
+   "aciklama": "meyve kokularında KC'lerin ~%5–10'u aktif (Honegger ve ark. 2011; Lin ve ark. 2014)",
+   "bozulan": {
+    "0.75": [
+     "seyreklik"
+    ],
+    "1.25": []
+   }
+  },
+  {
+   "parametre": "aplGain",
+   "deger": 40,
+   "kaynak": "hedef",
+   "aciklama": "KC seyrekliği ile birlikte (Lin ve ark. 2014)",
+   "bozulan": {
+    "0.75": [],
+    "1.25": []
+   }
+  },
+  {
+   "parametre": "aplIters",
+   "deger": 8,
+   "kaynak": "yöntem",
+   "aciklama": "APL ⇄ KC döngüsünün yineleme sayısı",
+   "bozulan": {
+    "0.75": [
+     "ogrenme"
+    ],
+    "1.25": []
+   }
+  },
+  {
+   "parametre": "mbGain",
+   "deger": 350,
+   "kaynak": "davranış",
+   "aciklama": "iki ceza doğuştan çekimi yenebilsin",
+   "bozulan": {
+    "0.75": [
+     "ogrenme"
+    ],
+    "1.25": []
+   }
+  },
+  {
+   "parametre": "mbMax",
+   "deger": 3.5,
+   "kaynak": "davranış",
+   "aciklama": "öğrenilmiş değerliğin üst sınırı",
+   "bozulan": {
+    "0.75": [],
+    "1.25": []
+   }
+  },
+  {
+   "parametre": "learnRate",
+   "deger": 0.5,
+   "kaynak": "davranış",
+   "aciklama": "tek denemede belirgin öğrenme",
+   "bozulan": {
+    "0.75": [
+     "ogrenme"
+    ],
+    "1.25": []
+   }
+  },
+  {
+   "parametre": "rewardScale",
+   "deger": 1,
+   "kaynak": "davranış",
+   "aciklama": "ödül ve ceza eşit güçte",
+   "bozulan": {
+    "0.75": [],
+    "1.25": []
+   }
+  },
+  {
+   "parametre": "eligThreshold",
+   "deger": 0.75,
+   "kaynak": "davranış",
+   "aciklama": "yalnızca en güçlü uyarılan KC'ler öğrenir (özgüllük)",
+   "bozulan": {
+    "0.75": [
+     "ogrenme"
+    ],
+    "1.25": [
+     "ogrenme"
+    ]
+   }
+  },
+  {
+   "parametre": "minWeight",
+   "deger": 0.1,
+   "kaynak": "davranış",
+   "aciklama": "sinaps en fazla %90 zayıflar",
+   "bozulan": {
+    "0.75": [],
+    "1.25": []
+   }
+  },
+  {
+   "parametre": "recovery",
+   "deger": 0.00002,
+   "kaynak": "davranış",
+   "aciklama": "öğrenilenin dakikalar içinde yavaş unutulması",
+   "bozulan": {
+    "0.75": [],
+    "1.25": []
+   }
+  },
+  {
+   "parametre": "traceTau",
+   "deger": 1.5,
+   "kaynak": "davranış",
+   "aciklama": "koku izinin süresi (s)",
+   "bozulan": {
+    "0.75": [],
+    "1.25": []
+   }
+  },
+  {
+   "parametre": "lhTheta",
+   "deger": 0.03,
+   "kaynak": "davranış",
+   "aciklama": "Lateral Horn nöron eşiği",
+   "bozulan": {
+    "0.75": [],
+    "1.25": []
+   }
+  },
+  {
+   "parametre": "lhGain",
+   "deger": 1,
+   "kaynak": "yöntem",
+   "aciklama": "doğuştan değerlik ölçeği (okuma katmanı zaten etiketlere uydurulur)",
+   "bozulan": {
+    "0.75": [],
+    "1.25": []
+   }
+  },
+  {
+   "parametre": "thermoGain",
+   "deger": 1,
+   "kaynak": "deney",
+   "aciklama": "VP2 lezyonu için (oyunda 1)",
+   "bozulan": {}
+  },
+  {
+   "parametre": "rfWidth",
+   "deger": 50,
+   "kaynak": "davranış",
+   "aciklama": "LC4 alıcı alanı; ölçülmüş değer bulunamadı",
+   "bozulan": {
+    "0.75": [],
+    "1.25": []
+   }
+  },
+  {
+   "parametre": "rfWidthLPLC2",
+   "deger": 25.5,
+   "kaynak": "literatür",
+   "aciklama": "LPLC2 alıcı alanı en çok ~60° (Klapoetke ve ark. 2017)",
+   "bozulan": {
+    "0.75": [],
+    "1.25": []
+   }
+  },
+  {
+   "parametre": "lcScale",
+   "deger": 2.5,
+   "kaynak": "davranış",
+   "aciklama": "genişleme hızının LC girdisine ölçeği",
+   "bozulan": {
+    "0.75": [],
+    "1.25": []
+   }
+  },
+  {
+   "parametre": "gfTheta",
+   "deger": 0.38,
+   "kaynak": "davranış",
+   "aciklama": "Giant Fiber eşiği; terlik makul uzaklıkta fark edilsin",
+   "bozulan": {
+    "0.75": [],
+    "1.25": []
+   }
+  },
+  {
+   "parametre": "gfRefractory",
+   "deger": 1.2,
+   "kaynak": "davranış",
+   "aciklama": "iki kaçış arasındaki en kısa süre (s)",
+   "bozulan": {
+    "0.75": [],
+    "1.25": []
+   }
+  },
+  {
+   "parametre": "lcGain",
+   "deger": 1,
+   "kaynak": "deney",
+   "aciklama": "ortam ayarı (gece 0,6; ENVIRONMENTS)",
+   "bozulan": {}
+  },
+  {
+   "parametre": "lcNoise",
+   "deger": 0,
+   "kaynak": "deney",
+   "aciklama": "ortam ayarı (gece 0,1; ENVIRONMENTS)",
+   "bozulan": {}
+  },
+  {
+   "parametre": "lcTau",
+   "deger": 0,
+   "kaynak": "deney",
+   "aciklama": "ortam ayarı (gece 0,065 s; ENVIRONMENTS)",
+   "bozulan": {}
+  },
+  {
+   "parametre": "lc4Gain",
+   "deger": 1,
+   "kaynak": "deney",
+   "aciklama": "LC4 susturma (oyunda 1)",
+   "bozulan": {}
+  },
+  {
+   "parametre": "lplc2Gain",
+   "deger": 1,
+   "kaynak": "deney",
+   "aciklama": "LPLC2 susturma (oyunda 1)",
+   "bozulan": {}
+  }
+ ]
+}

@@ -165,6 +165,24 @@ npm run karsilastir    # → validation/RESULTS.md ve validation/results.json (~
 * **Doğuştan koku tercihleri doğrulanamadı.** En uygun veri, 110 kokunun davranışsal değerliğini ölçen Knaden ve ark. (2012) tablosu; ücretli erişimde. Modelin doğuştan tercihi 8 glomerülün literatür etiketinden öğrenildiği için o etiketlerle karşılaştırmak döngüsel olurdu.
 * Modele deneyden girdi olarak verilen değerler (kalibrasyonlar) karşılaştırma sayılmaz; tam liste `validation/RESULTS.md`'de.
 
+### Parametreler: kaçı ölçülmüş, kaçı ayarlanmış?
+
+Bağlantılar veriden gelir, ama beyin modelinin **43 sayısal parametresi** vardır (kazançlar, eşikler, öğrenme hızı...). Her birinin kaynağı `validation/sensitivity.mjs` içinde yazılıdır; yeni bir parametre belgelenmeden eklenemez (test). Dürüst döküm:
+
+| Kaynak | Sayı | Örnek |
+|---|---|---|
+| Ölçümden gelen değer (literatür) | 2 | sol/sağ salım üstünlüğü ×1,4; LPLC2 alıcı alanı ~60° |
+| Ölçülmüş bir hedefe ayarlı | 2 | KC eşiği ve APL kazancı → KC'lerin ~%5–10'u aktif |
+| Oyunda bir davranış görülsün diye ayarlı | 27 | Antennal Lobe kazançları, öğrenme hızı, Giant Fiber eşiği |
+| Sayısal yöntem ayarı | 6 | yineleme sayıları |
+| Deney/ortam anahtarı | 6 | lezyonlar, gece ayarları |
+
+Her parametre %25 küçültülüp büyütüldüğünde 6 temel bulgu (doğuştan tercih, KC seyrekliği, ceza ile öğrenme, kokuya dönme, sıcaktan kaçma, terlikten kaçma) yeniden ölçülür (`npm run duyarlilik` → `validation/SENSITIVITY.md`):
+
+* Denenen **37 parametrenin 30'unda** ±%25 hiçbir bulguyu bozmuyor.
+* Bozulanların çoğu **"iki cezadan sonra kaçar"** bulgusu (`mbGain`, `learnRate`, `eligThreshold`, `aplIters`, `gPP`, `gLPi`). Bu bulgu bir eşiktir: ceza sayısı doğuştan çekimi tam ikide yenmeli. Gerçek sineklerde bu sayı ölçülmüş değil; oyunun tasarım hedefi. Öğrenmenin kendisi (ceza → tercih düşer) bozulmuyor; yalnız kaç cezada işaret değiştirdiği kayıyor.
+* `kcTheta` %25 düşünce KC'lerin %15'ten fazlası ateşliyor; `gLPi` düşünce de seyreklik bozuluyor.
+
 ## 📏 Ne kadar gerçek?
 
 Tek bir yüzde bilimsel olarak anlamlı değil; boyut boyut durum:
@@ -177,6 +195,7 @@ Tek bir yüzde bilimsel olarak anlamlı değil; boyut boyut durum:
 | **Beyin kapsamı** | Tüm beynin **%9,5**'i (13.183 / 138.639 nöron), sinapslarının **%5,2**'si (2,8 / 54,5 milyon). İlk hemibrain sürümünde bu oranlar %2,5 ve %1,6 idi. |
 | **Davranışlar** | Koku izleme, doğuştan kaçınma, ceza ile öğrenme, Giant Fiber kaçışı, sıcaktan kaçma, gece görmesi: **nitel olarak** literatürle uyumlu. Doğuştan tercih 8 literatür etiketinden öğrenilir; bağlantılardan kendiliğinden çıkmaz. |
 | **Deneylerle uyum** | Mushroom Body'nin koku kodlaması ve APL'ye bağlı ayırt etme 6 deneysel ölçümle karşılaştırıldı: 4'ü uyumlu, 1'i yakın, 1'i kısmen uyumlu. Giant Fiber kaçış yolu 3 bulguyla: 2'si kısmen uyumlu, 1'i uyumsuz (yukarıdaki tablo). Doğuştan koku tercihleri doğrulanamadı. |
+| **Parametreler** | 43 parametrenin 4'ü ölçüme dayanıyor; 27'si davranış için ayarlı. Çoğu ±%25'e dayanıklı (30/37). |
 | **Nöron dinamiği** | Basit (ateşleme oranı); spike, nöromodülasyon ve kısa süreli sinaps plastisitesi yok |
 | **Beden** | Basit uçuş modeli |
 
@@ -189,13 +208,14 @@ Gerçekçiliği artırmak için sıradaki adımlar:
 
 ```bash
 npm install          # bir kez: geliştirme araçları (ESLint)
-npm test             # 46 testin tamamı (~3-4 dk; uzun oyun simülasyonları dahil)
+npm test             # 48 testin tamamı (~3-4 dk; uzun oyun simülasyonları dahil)
 npm run test:hizli   # beyin modeli, özet, ses, görev, sürüm ve deney testleri (~35 sn)
 npm run lint         # ESLint: tanımsız değişken, kullanılmayan kod gibi hatalar
 npm run karsilastir  # deneylerle sayısal karşılaştırma raporu
+npm run duyarlilik   # parametre envanteri ve ±%25 duyarlılık raporu (~2-3 dk)
 ```
 
-Testler her push'ta GitHub Actions ile otomatik çalışır (yukarıdaki rozet): önce lint ve sürüm etiketi kontrolü, sonra testler. 46 test hem devreleri hem davranışı doğrular. Birbirinden bağımsız simülasyonlar (farklı tohumlar ve haritalar) `tests/parallel.mjs` ile ayrı worker thread'lerde aynı anda çalışır; sonuçlar seri çalıştırmayla birebir aynıdır. Oyunun otomatik modunu birebir çalıştıran uzun testler de dahildir (`tests/game.test.mjs`). Örnekler:
+Testler her push'ta GitHub Actions ile otomatik çalışır (yukarıdaki rozet): önce lint ve sürüm etiketi kontrolü, sonra testler. 48 test hem devreleri hem davranışı doğrular. Birbirinden bağımsız simülasyonlar (farklı tohumlar ve haritalar) `tests/parallel.mjs` ile ayrı worker thread'lerde aynı anda çalışır; sonuçlar seri çalıştırmayla birebir aynıdır. Oyunun otomatik modunu birebir çalıştıran uzun testler de dahildir (`tests/game.test.mjs`). Örnekler:
 * **Yiyecek arama:** Sinek 8 birim uzaktaki muzu yalnızca koku izleyerek bulur (12 denemede ≥ 11).
 * **Çürük meyve:** Yakınında çürük meyve olsa da ona hiç konmaz.
 * **Öğrenme:** Etrafta yalnızca zehirli mersin varken birkaç lokmadan sonra yemeyi bırakır. Ceza mersini benzer meyvelerden en az 1,5 kat fazla etkiler (kısmi genelleme); muz ödülle eşleşince yeniden çekici olur, mersin ise düşük kalır.
@@ -262,7 +282,7 @@ python -m http.server 8000 --directory docs                   # → http://local
 | `prepare/fetch_regions.py` | Mini beyin paneli için male CNS bölge yüzeyleri (sol ve sağ yarıküre ayrı) |
 | `tests/` | Devre, davranış ve deney karşılaştırma testleri (`sims.mjs`: ortak simülasyonlar) |
 | `scripts/surum.mjs` | İçerikten sürüm etiketi üretir ve `docs/index.html`'e yazar |
-| `validation/` | Yayınlanmış deneyleri modelde tekrarlayan betik ve sonuç raporu |
+| `validation/` | Yayınlanmış deneyleri modelde tekrarlayan betik ve sonuç raporu (`experiments.mjs`); parametre envanteri ve duyarlılık analizi (`sensitivity.mjs`) |
 
 ## İlgili proje
 

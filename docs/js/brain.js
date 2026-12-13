@@ -65,7 +65,10 @@ export const ENVIRONMENTS = {
   sicak:  { lcGain: 1.0, lcNoise: 0.0, lcTau: 0.0 },
 };
 
-const DEFAULTS = {
+// Her parametrenin kaynağı (literatür / ölçülmüş hedef / davranış / yöntem / deney) ve %25 değişince
+// hangi bulguların bozulduğu: validation/sensitivity.mjs (PARAM_SOURCES) ve validation/SENSITIVITY.md.
+// Yeni bir parametre orada belgelenmeden eklenemez (tests/params.test.mjs).
+export const DEFAULTS = {
   // Antennal Lobe
   ornFloor: 0.001,     // reseptörün hissettiği en zayıf uyarı (log kodlamanın alt ucu)
   ornRef: 1.5,         // log kodlamanın üst ucu (bu uyarıda ORN ≈ 1)
