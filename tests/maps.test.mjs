@@ -75,3 +75,12 @@ describe('Haritalar', { concurrency: true }, () => {
     assert.equal(landings.reduce((a, b) => a + b, 0), 0);
   });
 });
+
+test('Harita enerji harcaması metabolizmanın sıcaklık bağımlılığıyla tutarlı (Q10 ≈ 2,1)', async () => {
+  const { MAPS } = await import('../docs/js/world.js');
+  const ref = MAPS.gunduz;
+  for (const m of [MAPS.gece, MAPS.sicak]) {
+    const expected = ref.drain * 2.1 ** ((m.tempC - ref.tempC) / 10);
+    assert.ok(Math.abs(m.drain / expected - 1) < 0.03, `${m.label}: ${m.drain} / beklenen ${expected.toFixed(2)}`);
+  }
+});

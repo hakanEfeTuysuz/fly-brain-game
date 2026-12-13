@@ -51,11 +51,17 @@ export const INNATE_LABELS = {
   aversive: ['DA2', 'V', 'VP2'],
 };
 
-// Ortamlar: gece az ışıkta fotoreseptör sinyali zayıf ve gürültülüdür, görsel sistem daha
-// uzun süre biriktirir (Juusola & Hardie 2001). Koku etkilenmez.
+// Ortamlar (sıcaklıklar: gündüz 25 °C, gece 18 °C, sıcak 32 °C; world.js MAPS ile aynı).
+// Gece fotoreseptör yanıtı yavaşlar: tepeye varış süresi parlak ışıkta ~20 ms, loşta ~40 ms
+// (Juusola & Hardie 2001a, 25 °C); soğukta da Q10 ≈ 2 ile uzar (Juusola & Hardie 2001b).
+// Loş + 18 °C: 40 ms × 2^0,7 ≈ 65 ms → gece lcTau = 0,065 s. (Gündüz gecikmesi modelde 0 kabul edilir;
+// yalnız farkı, ~45 ms, kullanmak da oyundaki sonuçları değiştirmiyor.)
+// Kazanç ve gürültü: loşta fotoreseptörün bilgi hızı ~200'den ~30 bit/s'ye düşer (Juusola & Hardie
+// 2001a); bunun LC hücrelerine nasıl yansıdığı ölçülmemiş, lcGain ve lcNoise oyun seçimidir.
+// Koku etkilenmez.
 export const ENVIRONMENTS = {
   gunduz: { lcGain: 1.0, lcNoise: 0.0, lcTau: 0.0 },
-  gece:   { lcGain: 0.6, lcNoise: 0.1, lcTau: 0.1 },
+  gece:   { lcGain: 0.6, lcNoise: 0.1, lcTau: 0.065 },
   sicak:  { lcGain: 1.0, lcNoise: 0.0, lcTau: 0.0 },
 };
 
@@ -96,8 +102,9 @@ const DEFAULTS = {
   lhTheta: 0.03,
   lhGain: 1.0,
   thermoGain: 1.0,
-  // Görme
-  rfWidth: 50,
+  // Görme (açılar derece). Alıcı alan Gauss biçimli; σ değerleri:
+  rfWidth: 50,         // LC4: ölçülmüş değer bulunamadı (oyun seçimi)
+  rfWidthLPLC2: 25.5,  // LPLC2: tek hücre alıcı alanı en çok ~60° (Klapoetke ve ark. 2017) → yarı yükseklikte tam genişlik 60°
   lcScale: 2.5,
   gfTheta: 0.38,
   gfRefractory: 1.2,
@@ -508,13 +515,18 @@ export class FlyBrain {
   see(visL, visR, dt = 1 / 30) {
     const { n, p } = this;
     const drive = new Float32Array(n.lc);
-    const w2 = 2 * p.rfWidth * p.rfWidth;
+    const w2LC4 = 2 * p.rfWidth * p.rfWidth;
+    const w2LPLC2 = 2 * (p.rfWidthLPLC2 ?? p.rfWidth) ** 2;
     for (let i = 0; i < n.lc; i++) {
+      const w2 = this.isLPLC2[i] ? w2LPLC2 : w2LC4;
       for (const o of this.side.lc[i] === 0 ? visL : visR) {
         if (o.rate <= 0) continue;
         const da = o.az - this.lcAz[i];
         const de = o.el - this.lcEl[i];
-        const rf = Math.exp(-(da * da + de * de) / w2);
+        // Nesne bir disk (açısal çapı o.size, radyan): alıcı alan merkezi diskin içindeyse tam uyarı,
+        // dışındaysa diskin kenarına olan açıyla azalır. Büyüyen nesne giderek daha çok hücreyi kaplar.
+        const edge = Math.max(0, Math.hypot(da, de) - (o.size * 90) / Math.PI);
+        const rf = Math.exp(-(edge * edge) / w2);
         const d = this.isLPLC2[i] ? (o.rate / p.lcScale) * Math.min(1, o.size / 0.35) : o.rate / p.lcScale;
         drive[i] += rf * d * p.lcGain * (this.isLPLC2[i] ? p.lplc2Gain : p.lc4Gain);
       }

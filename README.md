@@ -52,7 +52,7 @@ Sağdaki **beyin paneli** o an çalışan bölgeleri gerçek 3D şekilleriyle, *
 | | Ortam | Beyinde ne değişir? | Davranışta sonuç (testlerle ölçüldü) |
 |---|---|---|---|
 | 🌞 | **Gündüz bahçe** | Görme ve koku tam | Referans |
-| 🌙 | **Gece** | Az ışıkta fotoreseptör sinyali zayıf ve gürültülüdür; görsel sistem daha uzun süre biriktirir. LC4/LPLC2 girdisi %60, gürültülü ve yavaş. **Koku değişmez.** | Giant Fiber terliği gündüzün yarısı kadar mesafede fark eder (1,6 → 0,8 birim); isabetler yaklaşık 3 katına çıkar. Sinek meyveyi yine kokusuyla bulur. Gündüz hayvanı olduğu için yavaşlar. |
+| 🌙 | **Gece** | Az ışıkta fotoreseptör sinyali zayıf ve gürültülüdür; görsel sistem daha uzun süre biriktirir. LC4/LPLC2 girdisi %60, gürültülü ve yavaş (yanıt süresi ~65 ms: loş ışık ve 18 °C, Juusola & Hardie 2001). Enerji harcaması metabolizmanın sıcaklık bağımlılığıyla düşer. **Koku değişmez.** | Giant Fiber terliği daha yakında fark eder (1,4 → 1,0 birim); isabetler yaklaşık 3 katına çıkar. Sinek meyveyi yine kokusuyla bulur. Gündüz hayvanı olduğu için yavaşlar. |
 | 🔥 | **Sıcak yaz öğlesi** | Güneşte kızmış taşlar antendeki sıcak reseptörlerini (**TRN_VP2**) uyarır; VP2 projeksiyon nöronları Lateral Horn'a 8.058 sinapsla bağlanır ve bu doğuştan iticidir. Meyveler ~40 saniyede çürür: koku esterlerden **geosmine** döner. | Sinek kızgın taşlardan uzak durur; VP2 girdisi kesilince taşın üstüne uçar. Taşın yanındaki meyve daha az çekici olur (beyin iki sinyali birleştirir). Çürüyen meyveyi bırakır, sıcakta enerjisi daha hızlı biter. |
 
 <p>
@@ -114,11 +114,19 @@ Meyvelerin kokuları gerçek uçucu bileşiklerin karışımıdır. Her bileşi�
 * **Doğuştan değerlik okuma katmanı:** Çekici (DM1, DM2, DM4, VA2, DP1m) ve itici (DA2, V, VP2) glomerül etiketleriyle kalibre edilir. Temsil PN→üçüncü düzey bağlantılarından gelir.
 * **Öğrenme kuralı:** Dopamin, aktif KC→MBON sinapslarını zayıflatır (Hige ve ark. 2015). Yalnızca kokunun en güçlü uyardığı KC'ler öğrenir. Ödül ve ceza eşit güçtedir.
 * **APL:** KC'lerle APL arasındaki geri besleme döngüsü birkaç yinelemede dengeye oturur (Lin ve ark. 2014). Kenyon hücrelerinin orta ve yüksek yoğunlukta ~%7-11'i aktiftir.
-* **Görme:** LC nöronlarının retinotopik konumu bu veride yoktur; her gözün LC'lerinin alıcı alanları o gözün görüş alanına eşit dağıtılır.
+* **Görme:** LC nöronlarının retinotopik konumu bu veride yoktur; her gözün LC'lerinin alıcı alanları o gözün görüş alanına eşit dağıtılır. Yaklaşan nesne bir disk olarak görülür: büyüdükçe daha çok hücreyi kaplar. LPLC2 alıcı alanı ölçülmüş boydadır (~60°, Klapoetke ve ark. 2017); LC4 için ölçülmüş değer bulunamadı, daha geniş (oyun seçimi). Görme hâlâ kabadır: fotoreseptör, hareket algılayıcılar (T4/T5) ve renk yoktur; yalnız yaklaşan nesnelerin açısal boyu ve büyüme hızı verilir.
 * **Beden:** Bacak ve kanat kontrolü (VNC) modelde yoktur. Beyinden çıkan sinyaller basit bir uçuş modeline çevrilir. Görme ile yönlendirilen iki davranış da modelde olmadığı için bedenin kuralı olarak eklenmiştir:
   * **Son yaklaşma:** Beyin bir meyvenin kokusunu çekici buluyorsa, sinek ona 1,8 birim yaklaşınca yavaşlar ve meyveyi görerek konar. Sinek bir meyveye ancak o meyvenin kendi kokusu çekiciyse konar.
   * **Engelden kaçınma:** Arena kenarı (çalılar) fiziksel bir sınırdır. Sinek kenara yaklaştıkça duvardan kaçınma beyin komutunun önüne geçer, sınıra değerse seker. Kaçış sıçramaları da içeri yansıtılır.
-* **Ortamlar:** Gece ve sıcağın etkileri niteliksel olarak literatüre dayanır; sayısal değerler oyun için ayarlanmıştır.
+* **Ortamlar:** Her sayının kaynağı kodda yazılıdır (`brain.js` ENVIRONMENTS, `world.js` MAPS):
+
+  | Sayı | Değer | Kaynak |
+  |---|---|---|
+  | Sıcaklıklar | gündüz 25 °C, gece 18 °C, sıcak 32 °C | oyun seçimi |
+  | Gece görsel yanıt süresi (`lcTau`) | 65 ms | loşta fotoreseptör tepe süresi ~40 ms (parlakta ~20 ms), soğukta Q10 ≈ 2 ile uzar (Juusola & Hardie 2001a, b) |
+  | Enerji harcaması (`drain`) | 0,36 / 0,6 / 1,0 | metabolizma Q10 ≈ 1,8–2,5 (Berrigan & Partridge 1997); 2,1 ile hesaplanır, testle denetlenir |
+  | Gece görsel kazanç ve gürültü | %60, 0,1 | oyun seçimi (loşta fotoreseptör bilgi hızı ~200'den ~30 bit/s'ye düşer, ama LC'ye etkisi ölçülmemiş) |
+  | Keşif hızı, kızgın taş sayısı, çürüme süresi | | oyun seçimi |
 
 ## 🔬 Deneylerle sayısal karşılaştırma
 
@@ -136,9 +144,9 @@ npm run karsilastir    # → validation/RESULTS.md ve validation/results.json (~
 | APL susturulunca KC kodu (Lin 2014) | seyreklik düşer, kokular arası korelasyon artar | seyreklik 0,96 → 0,74; korelasyon 0,28 → 0,36 | uyumlu |
 | APL susturulunca öğrenilmiş ayırt etme (Lin 2014) | **benzer** çift (izoamil asetat : etil bütirat 4:1 ↔ 1:4) bozulur; **farklı** çiftler bozulmaz | benzer çiftte ayırt etmenin %4'ü kalır; farklı çiftlerde %137-149 | uyumlu |
 | Reseptör düzeyinde benzerlik (Lin 2014, Hallem verisi) | IA–EB r ≈ 0,5; δ-dekalakton ilişkisiz ve ~7 kat zayıf | r = 0,35; ilişkisiz; ama ~200 kat zayıf | kısmen |
-| Giant Fiber iki görsel özelliği topluyor (von Reyn 2017; Ache 2019) | LC4 açısal hızı, LPLC2 açısal boyutu taşır; GF ikisini toplar | iki tipten biri susturulunca GF eşiği daha geç aşılıyor (r/v 40 ms: 23° → 38° / 49°) | kısmen: modelde LPLC2 saf boyut değil, hız × boyut kodluyor |
+| Giant Fiber iki görsel özelliği topluyor (von Reyn 2017; Ache 2019) | LC4 açısal hızı, LPLC2 açısal boyutu taşır; GF ikisini toplar | iki tipten biri susturulunca GF eşiği daha geç aşılıyor (r/v 40 ms: 24° → 49° / 38°) | kısmen: modelde LPLC2 saf boyut değil, hız × boyut kodluyor |
 | LPLC2 susturulunca kaçış (Ache 2019) | LPLC2, GF aracılı kaçış için **gerekli** | LC4 tek başına GF eşiğini aşıyor; kaçış sürüyor | **uyumsuz** |
-| Hızlı yaklaşma (von Reyn 2014, 2017) | hızlıda GF'li kısa kalkış, yavaşta paralel devrelerle uzun kalkış | hızlıda GF yanıtı daha güçlü; ama her hızda GF ile kaçıyor | kısmen: modelde uzun kalkış yolu yok |
+| Hızlı yaklaşma (von Reyn 2014, 2017) | hızlıda GF'li kısa kalkış, yavaşta paralel devrelerle uzun kalkış | GF tepe yanıtı her hızda doygun (1,00); hız farkı yalnız kaçış zamanında görünüyor; her hızda GF ile kaçıyor | **uyumsuz**: modelde uzun kalkış yolu yok |
 | Doğuştan değerlik bağlantılardan genelleniyor mu? (iç test) | bağlantılar değerlik taşısaydı, gizlenen bir etiket kalanlardan tahmin edilebilirdi | gizlenen etiketin işareti 3/8 doğru; rastgele etiket kümeleri ortalama 4,1/8 (p = 0,82) | **genellenmiyor** |
 | Oyunun doğuştan tercihleri tek bir etikete bağlı mı? | — | 8 etiketin hangisi çıkarılsa meyveler çekici, çürük itici kalıyor | dayanıklı |
 | Duyarlılık: anahtar parametreler ±%25-30 | — | 6/6 varyantta karışım ve APL bulguları korunuyor | dayanıklı |
@@ -181,13 +189,13 @@ Gerçekçiliği artırmak için sıradaki adımlar:
 
 ```bash
 npm install          # bir kez: geliştirme araçları (ESLint)
-npm test             # 45 testin tamamı (~3-4 dk; uzun oyun simülasyonları dahil)
+npm test             # 46 testin tamamı (~3-4 dk; uzun oyun simülasyonları dahil)
 npm run test:hizli   # beyin modeli, özet, ses, görev, sürüm ve deney testleri (~35 sn)
 npm run lint         # ESLint: tanımsız değişken, kullanılmayan kod gibi hatalar
 npm run karsilastir  # deneylerle sayısal karşılaştırma raporu
 ```
 
-Testler her push'ta GitHub Actions ile otomatik çalışır (yukarıdaki rozet): önce lint ve sürüm etiketi kontrolü, sonra testler. 45 test hem devreleri hem davranışı doğrular. Birbirinden bağımsız simülasyonlar (farklı tohumlar ve haritalar) `tests/parallel.mjs` ile ayrı worker thread'lerde aynı anda çalışır; sonuçlar seri çalıştırmayla birebir aynıdır. Oyunun otomatik modunu birebir çalıştıran uzun testler de dahildir (`tests/game.test.mjs`). Örnekler:
+Testler her push'ta GitHub Actions ile otomatik çalışır (yukarıdaki rozet): önce lint ve sürüm etiketi kontrolü, sonra testler. 46 test hem devreleri hem davranışı doğrular. Birbirinden bağımsız simülasyonlar (farklı tohumlar ve haritalar) `tests/parallel.mjs` ile ayrı worker thread'lerde aynı anda çalışır; sonuçlar seri çalıştırmayla birebir aynıdır. Oyunun otomatik modunu birebir çalıştıran uzun testler de dahildir (`tests/game.test.mjs`). Örnekler:
 * **Yiyecek arama:** Sinek 8 birim uzaktaki muzu yalnızca koku izleyerek bulur (12 denemede ≥ 11).
 * **Çürük meyve:** Yakınında çürük meyve olsa da ona hiç konmaz.
 * **Öğrenme:** Etrafta yalnızca zehirli mersin varken birkaç lokmadan sonra yemeyi bırakır. Ceza mersini benzer meyvelerden en az 1,5 kat fazla etkiler (kısmi genelleme); muz ödülle eşleşince yeniden çekici olur, mersin ise düşük kalır.
@@ -292,6 +300,11 @@ Beyin modelinin devreleri [FlyWire](https://flywire.ai) tam beyin connectome'und
 * Aso ve ark. (2014). *The neuronal architecture of the mushroom body provides a logic for associative learning.* eLife 3:e04577.
 * Hige ve ark. (2015). *Heterosynaptic plasticity underlies aversive olfactory learning in Drosophila.* Neuron 88(5).
 * von Reyn ve ark. (2014). *A spike-timing mechanism for action selection.* Nature Neuroscience 17.
+* von Reyn ve ark. (2017). *Feature integration drives probabilistic behavior in the Drosophila escape response.* Neuron 94(6).
+* Ache ve ark. (2019). *Neural basis for looming size and velocity encoding in the Drosophila giant fiber escape pathway.* Current Biology 29(6).
+* Klapoetke ve ark. (2017). *Ultra-selective looming detection from radial motion opponency.* Nature 551.
+* Lehmann (1999). *Ambient temperature affects free-flight performance in the fruit fly Drosophila melanogaster.* Journal of Comparative Physiology B 169(3).
 * Gallio ve ark. (2011). *The coding of temperature in the Drosophila brain.* Cell 144(4).
 * Frank ve ark. (2017). *Early integration of temperature and humidity stimuli in the Drosophila brain.* Current Biology 27(15).
-* Juusola & Hardie (2001). *Light adaptation in Drosophila photoreceptors.* Journal of General Physiology 117(1).
+* Juusola & Hardie (2001a, b). *Light adaptation in Drosophila photoreceptors: I. Response dynamics and signaling efficiency at 25 °C; II. Rising temperature increases the bandwidth of reliable signaling.* Journal of General Physiology 117(1).
+* Berrigan & Partridge (1997). *Influence of temperature and activity on the metabolic rate of adult Drosophila melanogaster.* Comparative Biochemistry and Physiology A 118(4).

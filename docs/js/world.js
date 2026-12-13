@@ -13,12 +13,16 @@ export const FRUITS = {
 };
 
 // Haritalar: dünyanın ve bedenin ortama bağlı ayarları (beyin tarafı: brain.js ENVIRONMENTS).
+// Sıcaklıklar: gündüz 25 °C, gece 18 °C, sıcak öğle 32 °C (oyun seçimi).
+// drain (enerji harcaması): metabolizma sıcaklıkla Q10 ≈ 1,8–2,5 oranında artar (Berrigan &
+// Partridge 1997, 18 ve 25 °C ölçümleri). Q10 = 2,1 ile 25 °C'deki 0,6'dan: 18 °C → 0,6 × 2,1^(−0,7)
+// = 0,36; 32 °C → 0,6 × 2,1^(0,7) = 1,0.
+// cruise (keşif hızı): ölçülmüş bir değer kullanılmadı, oyun seçimi (gece: Drosophila gündüz aktiftir;
+// sıcak: kas gücü sıcakla artar, Lehmann 1999). hotSpots ve rotTime de oyun seçimidir.
 export const MAPS = {
-  gunduz: { label: 'Gündüz bahçe', emoji: '🌞', cruise: 1.0, drain: 0.6, hotSpots: 0, rotTime: null },
-  // Gece: Drosophila gündüz aktiftir; gece yavaşlar ve daha az enerji harcar
-  gece:   { label: 'Gece', emoji: '🌙', cruise: 0.7, drain: 0.4, hotSpots: 0, rotTime: null },
-  // Sıcak: Q10 etkisiyle daha hızlı hareket ve metabolizma; güneşte kızmış taşlar; meyveler çürür
-  sicak:  { label: 'Sıcak yaz öğlesi', emoji: '🔥', cruise: 1.15, drain: 1.0, hotSpots: 6, rotTime: 40 },
+  gunduz: { label: 'Gündüz bahçe', emoji: '🌞', tempC: 25, cruise: 1.0, drain: 0.6, hotSpots: 0, rotTime: null },
+  gece:   { label: 'Gece', emoji: '🌙', tempC: 18, cruise: 0.7, drain: 0.36, hotSpots: 0, rotTime: null },
+  sicak:  { label: 'Sıcak yaz öğlesi', emoji: '🔥', tempC: 32, cruise: 1.15, drain: 1.0, hotSpots: 6, rotTime: 40 },
 };
 
 const P = {

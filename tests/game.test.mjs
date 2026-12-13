@@ -35,14 +35,17 @@ describe('Otomatik oyun', { concurrency: true }, () => {
   test('Uzun oyun: temiz meyvelere konmaya devam eder, zehir/çürük yemesi zamanla azalır', async () => {
     const good = [0, 0, 0, 0];
     const bad = [0, 0, 0, 0];
-    for (const r of await parallel('autoGame', [1, 2, 3].map((s) => [s, { minutes: 4 }]))) {
+    // Tek bir oyun kaotiktir (bir kaçış sineği meyvelerin koku menzilinden uzağa atabilir); 3 tohum
+    // bu oynaklığı ortalayamıyordu, 12 tohum kullanılır.
+    const N = 12;
+    for (const r of await parallel('autoGame', Array.from({ length: N }, (_, i) => [i + 1, { minutes: 4 }]))) {
       r.good.forEach((v, i) => { good[i] += v; });
       r.bad.forEach((v, i) => { bad[i] += v; });
     }
     const goodLate = (good[2] + good[3]) / 2;
     const goodEarly = (good[0] + good[1]) / 2;
     assert.ok(goodLate >= 0.6 * goodEarly, `iyi meyve/dk düştü: ${good.join(', ')}`);
-    assert.ok(goodLate / 3 >= 2, `son dakikalarda oyun başına dakikada ${(goodLate / 3).toFixed(1)} iyi meyve`);
+    assert.ok(goodLate / N >= 2, `son dakikalarda oyun başına dakikada ${(goodLate / N).toFixed(1)} iyi meyve`);
     assert.ok((bad[2] + bad[3]) / 2 < bad[0], `zehir/çürük yeme azalmadı: ${bad.join(', ')}`);
   });
 

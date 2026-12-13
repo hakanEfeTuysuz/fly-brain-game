@@ -247,7 +247,9 @@ const at = (r) => (r.kacis ? `${r.kacis.aci.toFixed(0)}°` : 'kaçış yok');
     uyum: lplc2Necessary ? 'uyumlu' : 'uyumsuz: modelde LC4 tek başına GF eşiğini aşıyor',
   });
   const peaks = rows.map((r) => r.tam.gf_tepe);
-  const fastStronger = peaks.every((p, i) => i === 0 || p <= peaks[i - 1]);
+  // "Daha güçlü" için tepe yanıtı gerçekten düşmeli: eşit (doygun) değerler sayılmaz
+  const flat = Math.max(...peaks) - Math.min(...peaks) < 0.01;
+  const fastStronger = !flat && peaks.every((p, i) => i === 0 || p <= peaks[i - 1]);
   add({
     id: 'hizli-loom', deney: 'Hızlı yaklaşma GF kaçışını öne çıkarır',
     kaynak: 'von Reyn ve ark. 2017 (Neuron); von Reyn ve ark. 2014 (Nat Neurosci)',
@@ -255,7 +257,9 @@ const at = (r) => (r.kacis ? `${r.kacis.aci.toFixed(0)}°` : 'kaçış yok');
     deneysel: 'hızlı yaklaşmada GF aracılı kısa kalkış ağır basar; yavaşta paralel devrelerle uzun kalkış',
     model: `GF tepe yanıtı ${peaks.map((p) => p.toFixed(2)).join(' → ')}; kaçış her hızda GF ile`,
     detay: rows.map((r) => r.tam),
-    uyum: fastStronger ? 'kısmen: hızlıda GF yanıtı daha güçlü; ama modelde uzun kalkış yolu yok' : 'uyumsuz',
+    uyum: fastStronger ? 'kısmen: hızlıda GF yanıtı daha güçlü; ama modelde uzun kalkış yolu yok'
+      : flat ? 'uyumsuz: GF tepe yanıtı her hızda doygun; hız farkı yalnız kaçış zamanında görünüyor, uzun kalkış yolu yok'
+        : 'uyumsuz',
   });
 }
 
