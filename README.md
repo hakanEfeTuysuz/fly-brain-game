@@ -183,6 +183,21 @@ Her parametre %25 küçültülüp büyütüldüğünde 6 temel bulgu (doğuştan
 * Bozulanların çoğu **"iki cezadan sonra kaçar"** bulgusu (`mbGain`, `learnRate`, `eligThreshold`, `aplIters`, `gPP`, `gLPi`). Bu bulgu bir eşiktir: ceza sayısı doğuştan çekimi tam ikide yenmeli. Gerçek sineklerde bu sayı ölçülmüş değil; oyunun tasarım hedefi. Öğrenmenin kendisi (ceza → tercih düşer) bozulmuyor; yalnız kaç cezada işaret değiştirdiği kayıyor.
 * `kcTheta` %25 düşünce KC'lerin %15'ten fazlası ateşliyor; `gLPi` düşünce de seyreklik bozuluyor.
 
+### Tek bir sineğe mi özgü?
+
+Oyunun beyni tek bir sinekten (FlyWire) gelir. Aynı devreler başka bir dişi sinekle (hemibrain, sağ yarıküre) hücre tipi düzeyinde karşılaştırıldı; ölçek olarak FlyWire'ın kendi sol ve sağ yarıküresi kullanıldı (`npm run bireyler` → `validation/INDIVIDUALS.md`). Sayılar sıra korelasyonudur (1 = aynı sıralama):
+
+| Bağlantı | İki birey | Aynı bireyin sol/sağı |
+|---|---|---|
+| Glomerül → Kenyon hücreleri | 0,79 | 0,90 |
+| Glomerülün Mushroom Body payı | 0,76 | 0,90 |
+| Kenyon ailesi → MBON tipi | 0,80 | 0,95 |
+| LC4/LPLC2 → inen nöron tipi | 0,75 (yalnız 11 çift) | 0,95 |
+
+* **Ana düzen iki sinekte de var:** tehlike glomerüllerinin (DA2, V, VP2) her biri, meyve glomerüllerinin her birinden daha az Mushroom Body'ye gider.
+* **Ayrıntı farklı olabilir:** Giant Fiber hemibrain'de LC4'ten, FlyWire'da LPLC2'den daha çok sinaps alıyor. Kaçış devresinin LC4/LPLC2 dengesi bu yüzden genellenmemeli.
+* **Sınır:** iki sinek, bireyler arası değişkenliği ölçmeye yetmez; farkın bir kısmı veri setlerinin yöntem farkından gelir. Davranış ve Antennal Lobe'un iç devresi karşılaştırılmadı.
+
 ## 📏 Ne kadar gerçek?
 
 Tek bir yüzde bilimsel olarak anlamlı değil; boyut boyut durum:
@@ -196,6 +211,7 @@ Tek bir yüzde bilimsel olarak anlamlı değil; boyut boyut durum:
 | **Davranışlar** | Koku izleme, doğuştan kaçınma, ceza ile öğrenme, Giant Fiber kaçışı, sıcaktan kaçma, gece görmesi: **nitel olarak** literatürle uyumlu. Doğuştan tercih 8 literatür etiketinden öğrenilir; bağlantılardan kendiliğinden çıkmaz. |
 | **Deneylerle uyum** | Mushroom Body'nin koku kodlaması ve APL'ye bağlı ayırt etme 6 deneysel ölçümle karşılaştırıldı: 4'ü uyumlu, 1'i yakın, 1'i kısmen uyumlu. Giant Fiber kaçış yolu 3 bulguyla: 2'si kısmen uyumlu, 1'i uyumsuz (yukarıdaki tablo). Doğuştan koku tercihleri doğrulanamadı. |
 | **Parametreler** | 43 parametrenin 4'ü ölçüme dayanıyor; 27'si davranış için ayarlı. Çoğu ±%25'e dayanıklı (30/37). |
+| **Birey sayısı** | Beyin tek bir sinekten. Bağlantı düzeni ikinci bir sinekte büyük ölçüde benzer (sıra korelasyonu 0,75–0,80); davranış yalnız bu beyinle test edildi. |
 | **Nöron dinamiği** | Basit (ateşleme oranı); spike, nöromodülasyon ve kısa süreli sinaps plastisitesi yok |
 | **Beden** | Basit uçuş modeli |
 
@@ -213,6 +229,7 @@ npm run test:hizli   # beyin modeli, özet, ses, görev, sürüm ve deney testle
 npm run lint         # ESLint: tanımsız değişken, kullanılmayan kod gibi hatalar
 npm run karsilastir  # deneylerle sayısal karşılaştırma raporu
 npm run duyarlilik   # parametre envanteri ve ±%25 duyarlılık raporu (~2-3 dk)
+npm run bireyler     # ikinci bir sinekle karşılaştırma (önce betiğin başındaki git komutuyla hemibrain verisi çıkarılır)
 ```
 
 Testler her push'ta GitHub Actions ile otomatik çalışır (yukarıdaki rozet): önce lint ve sürüm etiketi kontrolü, sonra testler. 48 test hem devreleri hem davranışı doğrular. Birbirinden bağımsız simülasyonlar (farklı tohumlar ve haritalar) `tests/parallel.mjs` ile ayrı worker thread'lerde aynı anda çalışır; sonuçlar seri çalıştırmayla birebir aynıdır. Oyunun otomatik modunu birebir çalıştıran uzun testler de dahildir (`tests/game.test.mjs`). Örnekler:
@@ -247,7 +264,7 @@ done
 cd ../../..
 python prepare/fetch_door.py                                  # → docs/data/odors.json
 
-# 3) Mini beyin panelinin bölge şekilleri (hemibrain, neuPrint token gerekir)
+# 3) Mini beyin panelinin bölge şekilleri (male CNS, neuPrint token gerekir)
 echo "NEUPRINT_APPLICATION_CREDENTIALS=token_buraya" > .env   # neuprint.janelia.org → Account → Auth Token
 python prepare/fetch_regions.py                               # → docs/data/regions.json (male CNS; dış hat için: pip install flybrains==0.6.3)
 ```
@@ -282,7 +299,7 @@ python -m http.server 8000 --directory docs                   # → http://local
 | `prepare/fetch_regions.py` | Mini beyin paneli için male CNS bölge yüzeyleri (sol ve sağ yarıküre ayrı) |
 | `tests/` | Devre, davranış ve deney karşılaştırma testleri (`sims.mjs`: ortak simülasyonlar) |
 | `scripts/surum.mjs` | İçerikten sürüm etiketi üretir ve `docs/index.html`'e yazar |
-| `validation/` | Yayınlanmış deneyleri modelde tekrarlayan betik ve sonuç raporu (`experiments.mjs`); parametre envanteri ve duyarlılık analizi (`sensitivity.mjs`) |
+| `validation/` | Yayınlanmış deneyleri modelde tekrarlayan betik ve sonuç raporu (`experiments.mjs`); parametre envanteri ve duyarlılık analizi (`sensitivity.mjs`); ikinci bir sinekle karşılaştırma (`individuals.mjs`) |
 
 ## İlgili proje
 
@@ -294,7 +311,7 @@ python -m http.server 8000 --directory docs                   # → http://local
 * **Veri:** Kendi lisanslarıyla kullanılır.
   * FlyWire connectome'u: [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/). Ticari olmayan kullanım içindir.
   * DoOR'dan türetilen koku profilleri (`docs/data/odors.json`): [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).
-  * Hemibrain bölge şekilleri: CC-BY.
+  * Bölge şekilleri (`docs/data/regions.json`): Janelia male CNS, CC BY 4.0. İki birey karşılaştırmasındaki hemibrain verisi: CC-BY.
 * **Atıf:** Bu projeyi kullanırsan GitHub'daki **"Cite this repository"** düğmesi ([CITATION.cff](CITATION.cff)) hazır atıf metni verir; lütfen kullanılan veri setlerine de atıf yap.
 
 ## Veri kaynağı ve kaynaklar

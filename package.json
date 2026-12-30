@@ -10,7 +10,8 @@
     "surum": "node scripts/surum.mjs",
     "serve": "python3 -m http.server 8000 --directory docs",
     "karsilastir": "node validation/experiments.mjs",
-    "duyarlilik": "node validation/sensitivity.mjs"
+    "duyarlilik": "node validation/sensitivity.mjs",
+    "bireyler": "node validation/individuals.mjs"
   },
   "engines": {
     "node": ">=20"
