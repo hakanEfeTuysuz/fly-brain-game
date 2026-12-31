@@ -101,7 +101,7 @@ Meyvelerin kokuları gerçek uçucu bileşiklerin karışımıdır. Her bileşi�
 * **Gerçek meyve kokuları birbirine çok benzer.** Kenyon hücresi kodlarının örtüşmesi elle yazılmış profillerdekinden fazla. Bu yüzden zehirli mersinden öğrenilen kaçınma muza ve elmaya **kısmen genelleşir**; sineklerde de benzer kokular arasında genelleme bilinen bir olgudur. Sinek muz yedikçe ödül aldığı için oyunda ayırt etme zamanla güçlenir (diferansiyel şartlandırma).
 
 **Modelin varsayımları** (connectome'da olmayan kısımlar):
-* **Nöron dinamikleri:** Spike yerine basit ateşleme oranı modeli kullanılır. Koku reseptörleri uyarıyı logaritmik kodlar (Weber yasası).
+* **Nöron dinamikleri:** Spike yerine basit ateşleme oranı modeli kullanılır ([neden ve neyi etkiler?](#neden-spike-yok)). Koku reseptörleri uyarıyı logaritmik kodlar (Weber yasası).
 * **Kazançlar:** İşaretler veriden gelir, ama yolak başına kazançlar elle ayarlanmıştır. Yerel nöronların baskılayıcı sinapsları, uyarıcı sinapslarından daha etkili kabul edilir (Olsen & Wilson 2008). Not: FlyWire'ın nörotransmitter tahmini yerel nöronlarda düşük güvenlidir (medyan 0,44).
 * **Yön bulma:** Hangi antenin daha güçlü uyarıldığı, iki Antennal Lobe'daki PN farkından okunur. Üç varsayım vardır:
   * Aynı taraftaki ORN→PN sinapsları 1,4 kat daha etkilidir. Bu connectome'da yoktur; ölçülmüş fizyolojik değerdir (Gaudry ve ark. 2013).
@@ -198,6 +198,25 @@ Oyunun beyni tek bir sinekten (FlyWire) gelir. Aynı devreler başka bir dişi s
 * **Ayrıntı farklı olabilir:** Giant Fiber hemibrain'de LC4'ten, FlyWire'da LPLC2'den daha çok sinaps alıyor. Kaçış devresinin LC4/LPLC2 dengesi bu yüzden genellenmemeli.
 * **Sınır:** iki sinek, bireyler arası değişkenliği ölçmeye yetmez; farkın bir kısmı veri setlerinin yöntem farkından gelir. Davranış ve Antennal Lobe'un iç devresi karşılaştırılmadı.
 
+### Neden spike yok?
+
+Gerçek nöronlar tek tek elektrik darbeleriyle (spike) haberleşir. Bu modelde her nöronun etkinliği tek bir sayıdır: ateşleme **oranı**. Bu bilinçli bir seçimdir ve şu an değiştirilmesi planlanmıyor.
+
+**Modelin gösteremediği şeyler:**
+* **Milisaniyelik zamanlama.** Gerçek sinekte kısa ya da uzun kalkışı, Giant Fiber'ın spike'ının paralel yolağa göre ne zaman geldiği belirler (von Reyn ve ark. 2014). Modelde Giant Fiber yalnızca bir eşiği aşar; bu seçim yapılamaz.
+* **Spike eşzamanlılığı ve salınımlar.** Antennal Lobe'daki nöronların birlikte ateşlemesinin taşıyabileceği bilgi yoktur.
+* **Rastlantısal ateşleme.** Aynı koku, aynı beyin durumunda hep aynı yanıtı verir; gerçek nöronlar denemeden denemeye değişir. (Tek istisna gece haritasındaki görme gürültüsü.)
+* **Zamana bağlı sinapslar.** Kısa süreli yorulma ve alışma yoktur.
+
+**Daha az etkilenen sonuçlar:** Hangi nöronların ne kadar etkin olduğuna dayananlar, yani Kenyon hücrelerinin seyrekliği, kokuların ayırt edilmesi ve kokunun çekici ya da itici olması. Yine de bunlar spike'lı bir modelle sınanmadı.
+
+**Neden spike'lı modele geçilmedi:**
+* Bütün devre denklemlerinin yeniden yazılması ve [ayarlı parametrelerin](#parametreler-kaçı-ölçülmüş-kaçı-ayarlanmış) baştan ayarlanması gerekir.
+* Zar zaman sabiti ve sinaps başına etki gibi yeni değerler ister. Bunlar connectome'da yazmaz; ölçülmemiş varsayımların sayısı artardı.
+* Spike'lar 0,1–1 ms'lik adımlarla hesaplanır. Oyunun 1/30 saniyelik her adımı için 33–333 güncelleme demektir; telefonda akıcılığı riske atar.
+
+Spike'lı bir tam beyin modeli arayanlar için: Shiu ve ark. (2024), bu oyunun da kullandığı FlyWire bağlantılarıyla böyle bir model yayımladı ([kod](https://github.com/philshiu/Drosophila_brain_model)).
+
 ## 📏 Ne kadar gerçek?
 
 Tek bir yüzde bilimsel olarak anlamlı değil; boyut boyut durum:
@@ -212,13 +231,12 @@ Tek bir yüzde bilimsel olarak anlamlı değil; boyut boyut durum:
 | **Deneylerle uyum** | Mushroom Body'nin koku kodlaması ve APL'ye bağlı ayırt etme 6 deneysel ölçümle karşılaştırıldı: 4'ü uyumlu, 1'i yakın, 1'i kısmen uyumlu. Giant Fiber kaçış yolu 3 bulguyla: 2'si kısmen uyumlu, 1'i uyumsuz (yukarıdaki tablo). Doğuştan koku tercihleri doğrulanamadı. |
 | **Parametreler** | 43 parametrenin 4'ü ölçüme dayanıyor; 27'si davranış için ayarlı. Çoğu ±%25'e dayanıklı (30/37). |
 | **Birey sayısı** | Beyin tek bir sinekten. Bağlantı düzeni ikinci bir sinekte büyük ölçüde benzer (sıra korelasyonu 0,75–0,80); davranış yalnız bu beyinle test edildi. |
-| **Nöron dinamiği** | Basit (ateşleme oranı); spike, nöromodülasyon ve kısa süreli sinaps plastisitesi yok |
+| **Nöron dinamiği** | Basit (ateşleme oranı); spike, nöromodülasyon ve kısa süreli sinaps plastisitesi yok ([ayrıntı](#neden-spike-yok)) |
 | **Beden** | Basit uçuş modeli |
 
 Gerçekçiliği artırmak için sıradaki adımlar:
 1. Kaçış yolunu deneylerle uyumlu hâle getirmek (LPLC2'nin gerekliliği, uzun kalkış yolu); doğuştan koku tercihleri için Knaden 2012 verisiyle karşılaştırma.
-2. Spike'lı model (Shiu ve ark. 2024).
-3. Fizik tabanlı beden (NeuroMechFly).
+2. Fizik tabanlı beden (NeuroMechFly).
 
 ## Testler: beyin gerçekten bir şey yapıyor mu?
 
