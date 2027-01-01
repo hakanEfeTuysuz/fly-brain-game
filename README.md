@@ -106,7 +106,7 @@ Meyvelerin kokuları gerçek uçucu bileşiklerin karışımıdır. Her bileşi�
 * **Yön bulma:** Hangi antenin daha güçlü uyarıldığı, iki Antennal Lobe'daki PN farkından okunur. Üç varsayım vardır:
   * Aynı taraftaki ORN→PN sinapsları 1,4 kat daha etkilidir. Bu connectome'da yoktur; ölçülmüş fizyolojik değerdir (Gaudry ve ark. 2013).
   * PN yanıtları homeostatik olarak eşitlenir (Kazama & Wilson 2008); FlyWire bireyindeki sabit sol/sağ anatomik farka da tam uyum sağlandığı varsayılır.
-  * Bu farkın beyinde nasıl hareket komutuna dönüştüğünü gösteren devre (LAL, inen nöronlar) modelde yoktur.
+  * Bu farkın beyinde nasıl hareket komutuna dönüştüğünü gösteren devre (LAL, inen nöronlar) modelde yoktur; dönüş elle yazılmış bir kuraldır ([bağlantılar bunu ne kadar destekliyor?](#dönüş-gerçek-bağlantılardan-çıkar-mı)).
 * **Koku profilleri:** Reseptör yanıtları DoOR'un ölçülmüş verilerinden gelir. Varsayım olan kısımlar şunlar:
   * Her meyvenin hangi bileşiklerden oluştuğu ve bunların göreli oranları literatürden basitleştirilmiştir.
   * Karışımın etkisi, bileşik yanıtlarının toplamı olarak alınır.
@@ -198,6 +198,16 @@ Oyunun beyni tek bir sinekten (FlyWire) gelir. Aynı devreler başka bir dişi s
 * **Ayrıntı farklı olabilir:** Giant Fiber hemibrain'de LC4'ten, FlyWire'da LPLC2'den daha çok sinaps alıyor. Kaçış devresinin LC4/LPLC2 dengesi bu yüzden genellenmemeli.
 * **Sınır:** iki sinek, bireyler arası değişkenliği ölçmeye yetmez; farkın bir kısmı veri setlerinin yöntem farkından gelir. Davranış ve Antennal Lobe'un iç devresi karşılaştırılmadı.
 
+### Dönüş gerçek bağlantılardan çıkar mı?
+
+Oyunda sineğin dönüşü bir kuraldır: (iki anten farkı) × (koku iyi mi kötü mü). Aynı işi FlyWire'ın tüm beyin bağlantılarının kendiliğinden yapıp yapmadığı sınandı: etiketli 8 glomerül tek tek uyarıldı ve etkinin dönüş nöronları DNa01 ve DNa02'ye ([Rayshubskiy ve ark.](https://elifesciences.org/articles/102230)) ulaşması 8 model varyantında izlendi (`npm run donus` → `validation/STEERING.md`).
+
+* **Yön: kısmen destekleniyor.** Çekici glomerüller DNa02 üzerinden sineği kokunun güçlü olduğu yana döndürüyor (varyantlara göre 5 glomerülün 4–5'i). Ama bu DNa02'ye özgü değil, başka birçok inen nöronda da görülüyor; DNa01'de sonuç modele bağlı (0–5).
+* **İyi/kötü ayrımı: bulunamadı.** İtici 3 glomerülün yalnız 1–2'si DNa02'yi ters yana çeviriyor. Bağlantılar tek başına "kötü kokudan kaç" demiyor; oyundaki değerlik çarpanı varsayım olarak kalıyor.
+* **Sabit sol/sağ farkı** çoğu varyantta yön sinyalinden büyük.
+
+Bu yüzden devre oyuna **eklenmedi**: eksik kısmı yine elle yazmak gerekirdi ve dönüş daha gerçekçi olmazdı. Bağlantı haritası sineğin iç durumunu ve nöromodülasyonu göstermez; ayrım bunlarla kuruluyor olabilir.
+
 ### Neden spike yok?
 
 Gerçek nöronlar tek tek elektrik darbeleriyle (spike) haberleşir. Bu modelde her nöronun etkinliği tek bir sayıdır: ateşleme **oranı**. Bu bilinçli bir seçimdir ve şu an değiştirilmesi planlanmıyor.
@@ -226,6 +236,7 @@ Tek bir yüzde bilimsel olarak anlamlı değil; boyut boyut durum:
 | **Kullanılan devrelerin bağlantıları** | Gerçek veri: FlyWire'daki sinaps sayıları ve nörotransmitter işaretleri |
 | **Koku girdisi** | Gerçek veri: her meyve, gerçek uçucu bileşiklerin karışımı; bileşiklerin reseptörlere etkisi DoOR'un ölçümlerinden. Karışım oranları basitleştirilmiş. |
 | **Sol/sağ ayrımı** | Ölçülmüş fizyolojik veri (Gaudry ve ark. 2013) |
+| **Dönüş komutu** | Elle yazılmış kural. Gerçek bağlantılar yön kısmını kısmen destekliyor, iyi/kötü ayrımını göstermiyor ([ayrıntı](#dönüş-gerçek-bağlantılardan-çıkar-mı)). |
 | **Beyin kapsamı** | Tüm beynin **%9,5**'i (13.183 / 138.639 nöron), sinapslarının **%5,2**'si (2,8 / 54,5 milyon). İlk hemibrain sürümünde bu oranlar %2,5 ve %1,6 idi. |
 | **Davranışlar** | Koku izleme, doğuştan kaçınma, ceza ile öğrenme, Giant Fiber kaçışı, sıcaktan kaçma, gece görmesi: **nitel olarak** literatürle uyumlu. Doğuştan tercih 8 literatür etiketinden öğrenilir; bağlantılardan kendiliğinden çıkmaz. |
 | **Deneylerle uyum** | Mushroom Body'nin koku kodlaması ve APL'ye bağlı ayırt etme 6 deneysel ölçümle karşılaştırıldı: 4'ü uyumlu, 1'i yakın, 1'i kısmen uyumlu. Giant Fiber kaçış yolu 3 bulguyla: 2'si kısmen uyumlu, 1'i uyumsuz (yukarıdaki tablo). Doğuştan koku tercihleri doğrulanamadı. |
@@ -248,6 +259,7 @@ npm run lint         # ESLint: tanımsız değişken, kullanılmayan kod gibi ha
 npm run karsilastir  # deneylerle sayısal karşılaştırma raporu
 npm run duyarlilik   # parametre envanteri ve ±%25 duyarlılık raporu (~2-3 dk)
 npm run bireyler     # ikinci bir sinekle karşılaştırma (önce betiğin başındaki git komutuyla hemibrain verisi çıkarılır)
+npm run donus        # dönüş devresi analizi (Python ve prepare/raw/ içindeki FlyWire verisi gerekir)
 ```
 
 Testler her push'ta GitHub Actions ile otomatik çalışır (yukarıdaki rozet): önce lint ve sürüm etiketi kontrolü, sonra testler. 48 test hem devreleri hem davranışı doğrular. Birbirinden bağımsız simülasyonlar (farklı tohumlar ve haritalar) `tests/parallel.mjs` ile ayrı worker thread'lerde aynı anda çalışır; sonuçlar seri çalıştırmayla birebir aynıdır. Oyunun otomatik modunu birebir çalıştıran uzun testler de dahildir (`tests/game.test.mjs`). Örnekler:

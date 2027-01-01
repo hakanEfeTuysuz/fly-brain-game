@@ -4,6 +4,8 @@
 numpy==2.2.6
 pandas==2.3.3
 pyarrow==25.0.1
+# yalnızca validation/steering.py (npm run donus)
+scipy==1.15.3
 # yalnızca fetch_regions.py (hemibrain bölge yüzeyleri, neuPrint jetonu gerekir)
 neuprint-python==0.6.3
 python-dotenv==1.2.3
